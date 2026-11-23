@@ -41,3 +41,25 @@ trace.zip
 # OS
 .DS_Store
 Thumbs.db
+
+
+# Playwright authentication state — may contain sensitive session data
+playwright/.auth/
+
+# Additional coverage files
+.coverage.*
+coverage.xml
+
+# Tool caches
+.ruff_cache/
+.mypy_cache/
+
+# Generated logs
+*.log
+
+# Generated HTML reports — use this folder for reports
+reports/
+
+# Environment-specific secrets; keep a safe example file
+.env.*
+!.env.example

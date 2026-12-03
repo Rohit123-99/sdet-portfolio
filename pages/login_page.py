@@ -13,8 +13,6 @@ class LoginPage:
         )
         self.login_form: Locator = page.locator(".login_wrapper")
         self.error_message: Locator = page.locator("[data-test='error']")
-        self.inventory_list: Locator = page.locator(".inventory_list")
-        self.inventory_items: Locator = page.locator(".inventory_item")
 
     def open(self, base_url: str) -> None:
         self.page.goto(base_url)

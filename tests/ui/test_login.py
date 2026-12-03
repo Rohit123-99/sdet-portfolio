@@ -15,7 +15,7 @@ LOCKED_OUT_ERROR = "Epic sadface: Sorry, this user has been locked out."
 @pytest.mark.ui
 @pytest.mark.smoke
 @pytest.mark.regression
-def test_valid_login_login_01(
+def test_login_01_valid_credentials(
     page: Page,
     base_url: str,
     valid_credentials: dict[str, str],
@@ -26,9 +26,12 @@ def test_valid_login_login_01(
     login_page.open(base_url)
     login_page.login(**valid_credentials)
 
+    inventory_list = page.locator("[data-test='inventory-list']")
+    inventory_items = page.locator("[data-test='inventory-item']")
+
     expect(page).to_have_url(f"{base_url}/inventory.html")
-    expect(login_page.inventory_list).to_be_visible()
-    expect(login_page.inventory_items.first).to_be_visible()
+    expect(inventory_list).to_be_visible()
+    expect(inventory_items.first).to_be_visible()
 
 
 @pytest.mark.ui
@@ -89,4 +92,4 @@ def test_negative_login(
     expect(login_page.password_input).to_be_visible()
     expect(login_page.login_button).to_be_visible()
     expect(page).to_have_url(f"{base_url}/")
-    expect(login_page.inventory_list).not_to_be_visible()
+    expect(page.locator("[data-test='inventory-list']")).not_to_be_visible()

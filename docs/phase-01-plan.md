@@ -79,7 +79,7 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 - **Verified:** pytest collects exactly seven Chromium login cases.
 - **Verified:** LOGIN-01 uses `LoginPage` and `valid_credentials`, opens inventory, and confirms the product list plus its first product are visible.
 - **Verified:** LOGIN-02 through LOGIN-07 cover incorrect, empty, locked, and unknown credentials; every case confirms its exact error, visible login form, login URL, and absent inventory.
-- **Implemented and verified:** `pages/login_page.py` provides typed login/outcome locators plus `open` and `login` interactions; assertions remain in the tests.
+- **Implemented and verified:** `pages/login_page.py` provides typed login locators plus `open` and `login` interactions; scenario outcome assertions remain in the tests.
 - **Implemented and verified:** `fixtures/login.py` provides discoverable `valid_credentials` through `pytest_plugins` in root `conftest.py`.
 - **Implemented and verified:** `base_url` now exists only in root `conftest.py`.
 - **Implemented, partial:** dependencies for parallel execution and Allure are declared and installed.
@@ -93,7 +93,7 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 | Feature | Status | Evidence |
 | --- | --- | --- |
 | Successful login | Implemented and verified on Chromium | LOGIN-01 passed independently and in the combined run |
-| Login page object | Implemented and verified for login milestone | LOGIN-01 and LOGIN-02 use `LoginPage` |
+| Login page object | Implemented and verified for login milestone | All login cases use `LoginPage`; inventory ownership remains deferred to KAN-8 |
 | Login data fixture | Implemented and discoverable | `valid_credentials` is registered through root `conftest.py` |
 | Negative login and logout | Partial | Parameterized LOGIN-02 through LOGIN-07 are verified; logout remains planned |
 | Inventory and product details | Planned | No page objects or tests found |
@@ -117,7 +117,7 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 | --- | --- |
 | `conftest.py` | Kept the only `base_url` fixture and registered `fixtures.login` |
 | `fixtures/login.py` | Removed duplicate `base_url`; renamed and typed `valid_credentials` |
-| `pages/login_page.py` | Corrected names and type annotations; centralized login and outcome locators/interactions |
+| `pages/login_page.py` | Corrected names and type annotations; centralized login locators/interactions |
 | `tests/ui/test_login.py` | Refactored LOGIN-01 through `LoginPage`; added independent LOGIN-02 and markers |
 | `docs/phase-01-plan.md` | Recorded actual implementation, verification, and Jira contribution status |
 
@@ -157,7 +157,7 @@ The LOGIN-02 command was run once with the temporary wrong expectation and once 
 2. `fixtures/login.py` supplies `valid_credentials`.
 3. pytest-playwright supplies a fresh `page` fixture for each test.
 4. The test creates `LoginPage(page)` and calls `open` and `login` for browser interactions.
-5. The test uses Playwright `expect` against locators exposed by the page object, keeping outcome assertions in the test.
+5. The test uses Playwright `expect` for scenario outcomes; login-state locators come from `LoginPage`, while inventory outcomes remain direct until KAN-8 introduces an inventory page object.
 
 ### Jira contribution
 
@@ -210,7 +210,56 @@ Commands executed from the repository root:
 git diff --check
 ```
 
-KAN-6 implementation and the verification requested for this milestone are complete in the working tree. No commit or push was performed.
+KAN-6 implementation and verification were completed, then committed and pushed in `b34ee83`.
+
+## KAN-7 login page-object and fixture review - December 3, 2026
+
+### Acceptance review
+
+| Requirement | Finding |
+| --- | --- |
+| Login tests use `LoginPage` for login interactions | Complete: all cases call `open` and `login` through `LoginPage` |
+| Login locators/actions are centralized | Complete: username, password, button, form, error, navigation, and submission remain in `LoginPage` |
+| Tests contain scenario outcome assertions | Complete: URL, inventory, exact error, and form-state assertions remain in tests |
+| One authoritative `base_url` | Complete: the only project definition is the session fixture in root `conftest.py`; pytest-base-url's plugin fixture is overridden, not redefined by project code |
+| Custom fixtures are discoverable/scoped | Complete: root `pytest_plugins` registers `valid_credentials`; it is function-scoped and returns a fresh dictionary per requesting test |
+| pytest-playwright owns lifecycle | Complete: tests request the built-in function-scoped `page`; no custom browser/driver lifecycle exists |
+| Tests are independent | Complete: each test/parameter case receives a new page/context and no shared mutable state |
+| Data and naming are clear | Complete after renaming LOGIN-01 to `test_login_01_valid_credentials`; readable parameter IDs remain LOGIN-02 through LOGIN-07 |
+| No sleeps or unnecessary layers | Complete: no fixed sleeps, custom waits, driver wrapper, logout, storage state, or extra framework layer |
+
+### Genuine gaps fixed
+
+- Removed inventory locators from `LoginPage`; they belong to the future KAN-8 inventory page object.
+- Kept inventory checks as direct scenario outcomes in LOGIN-01/negative tests until KAN-8.
+- Renamed the duplicated `test_valid_login_login_01` function to `test_login_01_valid_credentials`.
+- Left `conftest.py` and `fixtures/login.py` unchanged because their definition, discovery, and scopes already meet KAN-7.
+
+### Verification results
+
+| Run | Result |
+| --- | --- |
+| Full login file collection | 7 tests collected |
+| Fixture discovery | Project `base_url`, `valid_credentials`, and pytest-playwright `page` discovered |
+| Full login file on Chromium | 7 passed in 6.60s |
+| Smoke selection on Chromium | 2 passed, 5 deselected in 1.58s |
+| Ruff check | Passed |
+| Ruff format check | 4 files already formatted |
+| `git diff --check` | Passed |
+
+Commands executed from the repository root:
+
+```powershell
+.\venv\Scripts\python.exe -m pytest tests\ui\test_login.py --collect-only -q -p no:cacheprovider --color=no
+.\venv\Scripts\python.exe -m pytest --fixtures -q -p no:cacheprovider --color=no | Select-String -SimpleMatch -Pattern 'base_url','valid_credentials','page --' -Context 0,1
+.\venv\Scripts\python.exe -m pytest tests\ui\test_login.py -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui\test_login.py -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no -m smoke
+.\venv\Scripts\python.exe -m ruff check --no-cache conftest.py fixtures\login.py pages\login_page.py tests\ui\test_login.py
+.\venv\Scripts\python.exe -m ruff format --check --no-cache conftest.py fixtures\login.py pages\login_page.py tests\ui\test_login.py
+git diff --check
+```
+
+All supplied KAN-7 acceptance criteria are implemented and verified in the working tree. Inventory page-object work remains explicitly deferred to KAN-8. Logout and storage-state work were not started.
 
 ## Native SauceDemo PDF verification
 
@@ -241,8 +290,8 @@ Only known Jira IDs are mapped. Login test-case IDs and branch name `phase_01-lo
 | --- | --- | --- | --- |
 | Ignore virtual environments and generated files | `KAN-3` | Commit `29fb0ef` - `KAN-3: Ignore virtual environment and generated files` | Implemented and verified in Git history |
 | Valid and invalid login automation | `KAN-5` | Jira context supplied for this milestone; LOGIN-01/02 test evidence recorded above | Milestone contribution verified; full task acceptance criteria not checked |
-| Page objects and fixtures | `KAN-7` | Jira context supplied for this milestone; page-object/fixture evidence recorded above | Milestone contribution verified; full task acceptance criteria not checked |
-| Parameterized negative login matrix | `KAN-6` | LOGIN-02 through LOGIN-07 and marker-selection evidence recorded above | Provided implementation and verification scope complete; not committed |
+| Page objects and fixtures | `KAN-7` | Acceptance review and current verification evidence recorded above | Supplied KAN-7 criteria complete in working tree; not committed |
+| Parameterized negative login matrix | `KAN-6` | LOGIN-02 through LOGIN-07 and marker-selection evidence recorded above | Verified, committed, and pushed in `b34ee83` |
 | Remaining Phase 1 sections | Not found | No additional Jira IDs are currently known | Planned; map when real task IDs are supplied |
 
 Do not invent Jira task IDs. Update this table when a real Jira ID is known.
@@ -264,7 +313,7 @@ Do not invent Jira task IDs. Update this table when a real Jira ID is known.
 
 - [ ] Preserve `pages/` and add `inventory_page.py`, `product_details_page.py`, `cart_page.py`, `checkout_information_page.py`, `checkout_overview_page.py`, and `checkout_complete_page.py`.
 - [x] Keep login selectors/interactions in `LoginPage` and login outcome assertions in tests.
-- [ ] Prefer accessible locators and SauceDemo `data-test` attributes over brittle CSS chains.
+- [x] Use accessible locators and SauceDemo `data-test` attributes for the login milestone; inventory abstraction remains KAN-8.
 - [x] Keep and register the existing `fixtures/login.py` module.
 - [x] Use pytest-playwright's built-in `page` fixture directly for login tests; use `context` later only when required.
 - [x] Do not create a custom browser/driver fixture for login tests.

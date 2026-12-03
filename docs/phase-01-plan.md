@@ -75,10 +75,10 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 
 ### Implemented and verified test behavior
 
-- **Implemented and verified:** `tests/ui/test_login.py` contains independent LOGIN-01 and LOGIN-02 tests using pytest-playwright's built-in `page` fixture.
-- **Verified:** pytest collects exactly two Chromium login tests.
+- **Implemented and verified:** `tests/ui/test_login.py` contains LOGIN-01 plus one parameterized negative-login test covering LOGIN-02 through LOGIN-07 with pytest-playwright's built-in `page` fixture.
+- **Verified:** pytest collects exactly seven Chromium login cases.
 - **Verified:** LOGIN-01 uses `LoginPage` and `valid_credentials`, opens inventory, and confirms the product list plus its first product are visible.
-- **Verified:** LOGIN-02 uses username `standard_user` with password `xyz`, confirms the exact credentials-mismatch error, confirms the login form remains visible, remains on the login URL, and confirms inventory is not visible.
+- **Verified:** LOGIN-02 through LOGIN-07 cover incorrect, empty, locked, and unknown credentials; every case confirms its exact error, visible login form, login URL, and absent inventory.
 - **Implemented and verified:** `pages/login_page.py` provides typed login/outcome locators plus `open` and `login` interactions; assertions remain in the tests.
 - **Implemented and verified:** `fixtures/login.py` provides discoverable `valid_credentials` through `pytest_plugins` in root `conftest.py`.
 - **Implemented and verified:** `base_url` now exists only in root `conftest.py`.
@@ -95,7 +95,7 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 | Successful login | Implemented and verified on Chromium | LOGIN-01 passed independently and in the combined run |
 | Login page object | Implemented and verified for login milestone | LOGIN-01 and LOGIN-02 use `LoginPage` |
 | Login data fixture | Implemented and discoverable | `valid_credentials` is registered through root `conftest.py` |
-| Negative login and logout | Partial | Incorrect-password LOGIN-02 is verified; other negative cases and logout remain planned |
+| Negative login and logout | Partial | Parameterized LOGIN-02 through LOGIN-07 are verified; logout remains planned |
 | Inventory and product details | Planned | No page objects or tests found |
 | Four sorting options | Planned | No tests found |
 | Cart behavior and persistence | Planned | No tests found |
@@ -164,6 +164,54 @@ The LOGIN-02 command was run once with the temporary wrong expectation and once 
 - **KAN-5:** LOGIN-01 and LOGIN-02 now automate the requested valid and incorrect-password flows. This milestone contributes evidence but does not mark KAN-5 complete without checking its full Jira acceptance criteria.
 - **KAN-7:** the login tests now use the page object, a discoverable credentials fixture, root `base_url`, and pytest-playwright's `page`. This milestone contributes evidence but does not mark KAN-7 complete without checking its full Jira acceptance criteria.
 
+## KAN-6 negative login matrix results - December 3, 2026
+
+### Implemented cases
+
+| ID | Username | Password | Exact expected error |
+| --- | --- | --- | --- |
+| LOGIN-02 | `standard_user` | `xyz` | `Epic sadface: Username and password do not match any user in this service` |
+| LOGIN-03 | `""` | `""` | `Epic sadface: Username is required` |
+| LOGIN-04 | `standard_user` | `""` | `Epic sadface: Password is required` |
+| LOGIN-05 | `locked_out_user` | `secret_sauce` | `Epic sadface: Sorry, this user has been locked out.` |
+| LOGIN-06 | `unknown_user_123` | `secret_sauce` | `Epic sadface: Username and password do not match any user in this service` |
+| LOGIN-07 | `""` | `secret_sauce` | `Epic sadface: Username is required` |
+
+### How parameterization and markers work here
+
+- One `test_negative_login` function receives `username`, `password`, and `expected_error` from `pytest.mark.parametrize`; this avoids six copied test bodies while pytest still reports each readable `LOGIN-02` through `LOGIN-07` ID separately.
+- Empty fields are represented by the literal empty string `""`.
+- The negative test function is marked `ui` and `regression`, so all six parameter cases inherit both markers.
+- LOGIN-01 is marked `ui`, `smoke`, and `regression`.
+- The LOGIN-02 `pytest.param` carries its own `smoke` mark. Therefore smoke selects LOGIN-01 and LOGIN-02 only, while regression selects all seven cases.
+- pytest-playwright creates a new `page` for every parameter case, so the cases remain independent without fixed sleeps.
+
+### Verification results
+
+| Run | Result |
+| --- | --- |
+| Full login file collection | 7 tests collected |
+| Full login file on Chromium | 7 passed in 7.66s |
+| Smoke selection on Chromium | 2 passed, 5 deselected in 1.54s |
+| Regression selection on Chromium | 7 passed in 3.67s |
+| Ruff check | Passed |
+| Ruff format check | 4 files already formatted |
+| `git diff --check` | Passed |
+
+Commands executed from the repository root:
+
+```powershell
+.\venv\Scripts\python.exe -m pytest tests\ui\test_login.py --collect-only -q -p no:cacheprovider --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui\test_login.py -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui\test_login.py -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no -m smoke
+.\venv\Scripts\python.exe -m pytest tests\ui\test_login.py -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no -m regression
+.\venv\Scripts\python.exe -m ruff check --no-cache conftest.py fixtures\login.py pages\login_page.py tests\ui\test_login.py
+.\venv\Scripts\python.exe -m ruff format --check --no-cache conftest.py fixtures\login.py pages\login_page.py tests\ui\test_login.py
+git diff --check
+```
+
+KAN-6 implementation and the verification requested for this milestone are complete in the working tree. No commit or push was performed.
+
 ## Native SauceDemo PDF verification
 
 The PDF work must use SauceDemo's native flow; a separate PDF generator is not proposed for Phase 1.
@@ -194,6 +242,7 @@ Only known Jira IDs are mapped. Login test-case IDs and branch name `phase_01-lo
 | Ignore virtual environments and generated files | `KAN-3` | Commit `29fb0ef` - `KAN-3: Ignore virtual environment and generated files` | Implemented and verified in Git history |
 | Valid and invalid login automation | `KAN-5` | Jira context supplied for this milestone; LOGIN-01/02 test evidence recorded above | Milestone contribution verified; full task acceptance criteria not checked |
 | Page objects and fixtures | `KAN-7` | Jira context supplied for this milestone; page-object/fixture evidence recorded above | Milestone contribution verified; full task acceptance criteria not checked |
+| Parameterized negative login matrix | `KAN-6` | LOGIN-02 through LOGIN-07 and marker-selection evidence recorded above | Provided implementation and verification scope complete; not committed |
 | Remaining Phase 1 sections | Not found | No additional Jira IDs are currently known | Planned; map when real task IDs are supplied |
 
 Do not invent Jira task IDs. Update this table when a real Jira ID is known.
@@ -220,14 +269,16 @@ Do not invent Jira task IDs. Update this table when a real Jira ID is known.
 - [x] Use pytest-playwright's built-in `page` fixture directly for login tests; use `context` later only when required.
 - [x] Do not create a custom browser/driver fixture for login tests.
 - [ ] Use `browser_context_args` or `new_context` only where context configuration or storage state is required.
-- [ ] Use pytest parameters for equivalent data/expectation combinations.
+- [x] Use pytest parameters for the LOGIN-02 through LOGIN-07 data/expectation combinations.
 
 ### 3. Login, logout, and access control
 
 - [x] **Implemented and verified:** valid standard-user login reaches inventory in Chromium.
 - [x] Verify incorrect password `xyz` produces the exact credentials-mismatch error while login remains visible and inventory remains unavailable.
-- [ ] Parameterize empty username, empty password, invalid credentials, and locked-out user cases.
-- [ ] Validate exact visible error messages and error dismissal where supported.
+- [x] Parameterize LOGIN-02 through LOGIN-07 for incorrect, empty, unknown, and locked-out credentials.
+- [x] Validate the exact visible error for every KAN-6 negative case.
+- [ ] Verify error dismissal where supported.
+- [x] Mark all login cases `ui` and `regression`, with LOGIN-01 and LOGIN-02 also selected by `smoke`.
 - [ ] Verify logout returns to the login page.
 - [ ] Verify a protected URL cannot be accessed after logout.
 - [x] Ensure current login-specific tests perform real UI login rather than using storage state.

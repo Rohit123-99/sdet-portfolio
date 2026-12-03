@@ -34,6 +34,20 @@ class InventoryPage:
     def product_action_button(self, card: Locator) -> Locator:
         return card.locator("button")
 
+    def add_button(self, product_name: str) -> Locator:
+        return self.product_card(product_name).locator(
+            "button[data-test^='add-to-cart-']"
+        )
+
+    def remove_button(self, product_name: str) -> Locator:
+        return self.product_card(product_name).locator("button[data-test^='remove-']")
+
+    def add_product(self, product_name: str) -> None:
+        self.add_button(product_name).click()
+
+    def remove_product(self, product_name: str) -> None:
+        self.remove_button(product_name).click()
+
     def open_product_by_name(self, product_name: str) -> None:
         self.product_name(self.product_card(product_name)).click()
 

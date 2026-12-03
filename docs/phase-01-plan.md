@@ -85,6 +85,7 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 - **Implemented and verified:** `InventoryPage` and `ProductDetailsPage` centralize inventory/detail locators and navigation, while `authenticated_page` provides fresh function-scoped UI login for inventory tests.
 - **Implemented and verified:** the explicit six-product inventory catalog, complete cards, name/image detail navigation, matching details, loaded images, and Back to Products behavior pass on Chromium.
 - **Implemented and verified:** one parameterized KAN-9 test covers all four native sorting options using the shared explicit catalog and `Decimal` price ordering.
+- **Implemented and verified:** eight isolated KAN-10 cart cases cover inventory/detail add and remove actions, badge state, exact cart data, navigation persistence, and same-context reload persistence.
 - **Implemented, partial:** dependencies for parallel execution and Allure are declared and installed.
 - **Not implemented:** no Allure metadata/attachment integration or default failure-artifact command is present.
 - **Not implemented:** `tests/api/`, `tests/mocked/`, and `tests/api/schemas/` contain only package placeholders.
@@ -101,7 +102,7 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 | Negative login and logout | Partial | Parameterized LOGIN-02 through LOGIN-07 are verified; logout remains planned |
 | Inventory and product details | Implemented and verified on Chromium | Four KAN-8 cases cover catalog, cards, both detail navigation paths, matching data, and return navigation |
 | Four sorting options | Implemented and verified on Chromium | SORT-01 through SORT-04 passed independently and in the 15-case combined run |
-| Cart behavior and persistence | Planned | No tests found |
+| Cart behavior and persistence | Implemented and verified on Chromium | CART-01 through CART-08 passed independently and in the 23-case combined run |
 | Checkout validations and completion | Planned | No tests found |
 | Native PDF receipt | Live application flow verified; automated test planned | See PDF verification below |
 | Authentication storage state | Planned | Only ignore rule exists |
@@ -386,7 +387,79 @@ Commands executed from the repository root:
 git diff --check
 ```
 
-KAN-9 implementation and requested Chromium verification are complete in the working tree. KAN-9 changes remain uncommitted and unpushed for review.
+KAN-9 implementation and requested Chromium verification were committed and pushed in `093f959`.
+
+## KAN-10 cart-behavior results - December 3, 2026
+
+### Live UI findings used for implementation
+
+- Inventory action controls change from stable per-product `add-to-cart-<slug>` values to `remove-<slug>` values.
+- The global cart link and badge expose `shopping-cart-link` and `shopping-cart-badge` data attributes.
+- Cart rows expose stable item name, description, price, and quantity fields; each added product showed quantity `1`.
+- Product details use `add-to-cart` and `remove` controls.
+- Continue Shopping exposes `continue-shopping` and returns from the cart to inventory.
+
+### Implemented structure
+
+| File | KAN-10 change |
+| --- | --- |
+| `pages/cart_page.py` | Adds cart navigation, badge/items, exact row-field locators, remove, Continue Shopping, and same-context reload actions |
+| `pages/inventory_page.py` | Adds name-based Add to cart/Remove locators and actions |
+| `pages/product_details_page.py` | Adds detail-page Add to cart/Remove locators and actions |
+| `tests/ui/test_cart.py` | Adds eight independent CART-01 through CART-08 scenarios using the shared explicit catalog |
+
+Every cart test receives a fresh function-scoped `authenticated_page`, so browser context and cart state are not shared between cases. Products are located by exact catalog name rather than position. Page interactions remain in page objects, while badge, button-state, exact product-data, count, absence, navigation, and persistence assertions remain in tests. CART-01 alone has the `smoke` marker; all eight cases have `ui` and `regression`. No checkout, logout, storage state, or cross-session persistence behavior was added.
+
+### Test scenarios
+
+- **CART-01 (smoke):** add one inventory product; verify Remove, badge `1`, and exact cart row data.
+- **CART-02:** add three distinct products; verify exact badge, rows, details, prices, and quantity `1`.
+- **CART-03:** remove one of two products from inventory; verify button reset, badge update, absence, and remaining row.
+- **CART-04:** remove one of three products in the cart; verify only that row disappears and remaining data/count stay correct.
+- **CART-05:** remove the final cart product; verify zero rows, no badge, and inventory button reset.
+- **CART-06:** add and remove from product details; verify button, badge, and cart contents after each action.
+- **CART-07:** verify selected items through inventory, details, cart, and Continue Shopping navigation.
+- **CART-08:** reload the cart in the same browser context and verify selected items remain. This does not assert persistence across a new context or session.
+
+### Verification results
+
+| Run | Result |
+| --- | --- |
+| Cart collection | 8 tests collected |
+| CART-01 individually | 1 passed in 1.69s |
+| CART-02 individually | 1 passed in 2.53s |
+| CART-03 individually | 1 passed in 1.68s |
+| CART-04 individually | 1 passed in 2.35s |
+| CART-05 individually | 1 passed in 2.00s |
+| CART-06 individually | 1 passed in 2.28s |
+| CART-07 individually | 1 passed in 2.36s |
+| CART-08 individually | 1 passed in 2.29s |
+| Combined login/inventory/sorting/cart suite | 23 passed in 17.02s |
+| Combined smoke selection | 4 passed, 19 deselected in 2.59s |
+| Ruff check | Passed |
+| Ruff format check | 4 files already formatted |
+| `git diff --check` | Passed |
+
+Commands executed from the repository root:
+
+```powershell
+.\venv\Scripts\python.exe -m pytest tests\ui\test_cart.py --collect-only -q -p no:cacheprovider --browser chromium --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_cart.py::test_cart_01_add_one_product_from_inventory[chromium]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_cart.py::test_cart_02_add_multiple_distinct_products[chromium]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_cart.py::test_cart_03_remove_selected_product_from_inventory[chromium]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_cart.py::test_cart_04_remove_one_of_multiple_products_from_cart[chromium]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_cart.py::test_cart_05_remove_final_product_from_cart[chromium]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_cart.py::test_cart_06_add_and_remove_from_product_details[chromium]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_cart.py::test_cart_07_items_persist_through_navigation[chromium]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_cart.py::test_cart_08_items_persist_after_same_context_reload[chromium]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui\test_login.py tests\ui\test_inventory.py tests\ui\test_sorting.py tests\ui\test_cart.py -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui\test_login.py tests\ui\test_inventory.py tests\ui\test_sorting.py tests\ui\test_cart.py -q -p no:cacheprovider --browser chromium -m smoke --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m ruff check pages\inventory_page.py pages\product_details_page.py pages\cart_page.py tests\ui\test_cart.py
+.\venv\Scripts\python.exe -m ruff format --check pages\inventory_page.py pages\product_details_page.py pages\cart_page.py tests\ui\test_cart.py
+git diff --check
+```
+
+KAN-10 implementation and requested Chromium verification are complete in the working tree. KAN-10 changes remain uncommitted and unpushed for review.
 
 ## Native SauceDemo PDF verification
 
@@ -420,7 +493,8 @@ Only known Jira IDs are mapped. Login test-case IDs and branch name `phase_01-lo
 | Page objects and fixtures | `KAN-7` | Acceptance review and current verification evidence recorded above | Verified, committed, and pushed in `1c2b4e3` |
 | Parameterized negative login matrix | `KAN-6` | LOGIN-02 through LOGIN-07 and marker-selection evidence recorded above | Verified, committed, and pushed in `b34ee83` |
 | Inventory and product-details validation | `KAN-8` | Four Chromium cases and live-inspection evidence recorded above | Verified, committed, and pushed in `4b02d06` |
-| Product sorting | `KAN-9` | SORT-01 through SORT-04 and live dropdown evidence recorded above | Implemented and verified on Chromium; not committed |
+| Product sorting | `KAN-9` | SORT-01 through SORT-04 and live dropdown evidence recorded above | Verified, committed, and pushed in `093f959` |
+| Cart behavior | `KAN-10` | CART-01 through CART-08 and live selector evidence recorded above | Implemented and verified on Chromium; not committed |
 | Remaining Phase 1 sections | Not found | No additional Jira IDs are currently known | Planned; map when real task IDs are supplied |
 
 Do not invent Jira task IDs. Update this table when a real Jira ID is known.
@@ -441,7 +515,8 @@ Do not invent Jira task IDs. Update this table when a real Jira ID is known.
 ### 2. Page objects and reusable fixtures
 
 - [x] Add and use `InventoryPage` and `ProductDetailsPage` for KAN-8.
-- [ ] Add cart and checkout page objects in their later milestones.
+- [x] Add and use `CartPage` for KAN-10.
+- [ ] Add checkout page objects in their later milestone.
 - [x] Keep login selectors/interactions in `LoginPage` and login outcome assertions in tests.
 - [x] Use accessible locators and SauceDemo `data-test` attributes for the login milestone; inventory abstraction remains KAN-8.
 - [x] Keep and register the existing `fixtures/login.py` module.
@@ -469,7 +544,7 @@ Do not invent Jira task IDs. Update this table when a real Jira ID is known.
 - [x] Verify product cards display exact name, description, price, loaded image, and action button.
 - [x] Open detail pages through a product name and product image and compare exact data/image with the selected product.
 - [x] Verify Back to Products returns to inventory.
-- [ ] Verify add/remove behavior from inventory and product details in KAN-10.
+- [x] Verify add/remove behavior from inventory and product details in KAN-10.
 
 ### 5. All four sorting options
 
@@ -481,13 +556,13 @@ Do not invent Jira task IDs. Update this table when a real Jira ID is known.
 
 ### 6. Cart additions, removals, badge count, and persistence
 
-- [ ] Add `tests/ui/test_cart.py`.
-- [ ] Verify adding one product changes its button state and shows badge `1`.
-- [ ] Verify multiple products produce the exact badge count and correct cart rows.
-- [ ] Remove products from inventory and cart; verify badge decrement and disappearance at zero.
-- [ ] Verify cart contents persist across inventory, product details, cart, continue-shopping navigation, and same-context reload.
+- [x] Add `tests/ui/test_cart.py`.
+- [x] Verify adding one product changes its button state and shows badge `1`.
+- [x] Verify multiple products produce the exact badge count and correct cart rows.
+- [x] Remove products from inventory and cart; verify badge decrement and disappearance at zero.
+- [x] Verify cart contents persist across inventory, product details, cart, Continue Shopping navigation, and same-context reload.
 - [ ] Explore logout/login and new-context behavior before encoding expectations for those boundaries.
-- [ ] Start every test from an isolated context/known cart state so parallel order does not matter.
+- [x] Start every cart test from an isolated function-scoped context/known empty cart state so order does not matter.
 
 ### 7. Checkout validation, cancellation, totals, and completion
 

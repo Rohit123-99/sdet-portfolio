@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Practice Dynamic Elements</title>
+    <style>
+      [hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <h1>Dynamic element practice</h1>
+    <section data-test="delayed-panel" hidden>Delayed panel visible</section>
+    <button data-test="delayed-button" disabled>Delayed button</button>
+    <p data-test="changing-text">Initial dynamic text</p>
+    <p data-test="dynamic-result">Button not clicked</p>
+    <script>
+      setTimeout(() => {
+        document.querySelector('[data-test="delayed-panel"]').hidden = false;
+      }, 150);
+      setTimeout(() => {
+        document.querySelector('[data-test="delayed-button"]').disabled = false;
+      }, 250);
+      setTimeout(() => {
+        document.querySelector('[data-test="changing-text"]').textContent = 'Dynamic text ready';
+      }, 350);
+      document.querySelector('[data-test="delayed-button"]').addEventListener('click', () => {
+        document.querySelector('[data-test="dynamic-result"]').textContent = 'Enabled button clicked';
+      });
+    </script>
+  </body>
+</html>

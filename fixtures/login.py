@@ -4,7 +4,7 @@ from playwright.sync_api import Page
 from pages.login_page import LoginPage
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def valid_credentials() -> dict[str, str]:
     """Credentials for SauceDemo's standard user."""
     return {

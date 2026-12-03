@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Practice Iframe Child</title>
+  </head>
+  <body>
+    <label for="frame-input">Frame value</label>
+    <input id="frame-input" data-test="frame-input" />
+    <button data-test="frame-submit">Submit inside frame</button>
+    <p data-test="frame-result">Waiting for frame input</p>
+    <script>
+      document.querySelector('[data-test="frame-submit"]').addEventListener('click', () => {
+        const value = document.querySelector('[data-test="frame-input"]').value;
+        document.querySelector('[data-test="frame-result"]').textContent = `Frame received: ${value}`;
+      });
+    </script>
+  </body>
+</html>

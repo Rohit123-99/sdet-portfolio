@@ -44,7 +44,11 @@ def product_price(product: ExpectedProduct) -> Decimal:
     return Decimal(product.price.removeprefix("$"))
 
 
-def complete_order(page: Page, products: tuple[ExpectedProduct, ...]) -> None:
+def complete_order(
+    page: Page,
+    base_url: str,
+    products: tuple[ExpectedProduct, ...],
+) -> None:
     inventory_page = InventoryPage(page)
     cart_page = CartPage(page)
     for product in products:
@@ -58,7 +62,9 @@ def complete_order(page: Page, products: tuple[ExpectedProduct, ...]) -> None:
         FICTIONAL_RECEIPT_CUSTOMER.last_name,
         FICTIONAL_RECEIPT_CUSTOMER.postal_code,
     )
+    expect(page).to_have_url(f"{base_url}/checkout-step-two.html")
     CheckoutOverviewPage(page).finish()
+    expect(page).to_have_url(f"{base_url}/checkout-complete.html")
 
 
 @pytest.mark.ui
@@ -75,11 +81,12 @@ def complete_order(page: Page, products: tuple[ExpectedProduct, ...]) -> None:
 )
 def test_native_pdf_receipt_contains_expected_order_information(
     authenticated_page: Page,
+    base_url: str,
     tmp_path: Path,
     selected_products: tuple[ExpectedProduct, ...],
 ) -> None:
     """PDF-01/PDF-02: native receipt download contains calculated order data."""
-    complete_order(authenticated_page, selected_products)
+    complete_order(authenticated_page, base_url, selected_products)
     complete_page = CheckoutCompletePage(authenticated_page)
     expect(complete_page.generate_pdf_button).to_be_visible()
 

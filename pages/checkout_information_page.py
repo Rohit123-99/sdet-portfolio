@@ -1,4 +1,4 @@
-from playwright.sync_api import Locator, Page
+from playwright.sync_api import Locator, Page, expect
 
 
 class CheckoutInformationPage:
@@ -19,9 +19,19 @@ class CheckoutInformationPage:
         last_name: str,
         postal_code: str,
     ) -> None:
-        self.first_name_input.fill(first_name)
-        self.last_name_input.fill(last_name)
-        self.postal_code_input.fill(postal_code)
+        customer_fields = (
+            (self.first_name_input, first_name),
+            (self.last_name_input, last_name),
+            (self.postal_code_input, postal_code),
+        )
+        for field, value in customer_fields:
+            field.fill("")
+            if value:
+                field.press_sequentially(value)
+
+        expect(self.first_name_input).to_have_value(first_name)
+        expect(self.last_name_input).to_have_value(last_name)
+        expect(self.postal_code_input).to_have_value(postal_code)
         self.continue_button.click()
 
     def cancel(self) -> None:

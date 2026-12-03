@@ -170,6 +170,7 @@ def test_checkout_06_cancel_from_overview(
     selected_products = (BACKPACK, BIKE_LIGHT)
     information_page = begin_checkout(authenticated_page, selected_products)
     submit_valid_customer(information_page)
+    expect(authenticated_page).to_have_url(f"{base_url}/checkout-step-two.html")
     overview_page = CheckoutOverviewPage(authenticated_page)
     cart_page = CartPage(authenticated_page)
 
@@ -191,6 +192,7 @@ def test_checkout_07_review_multiple_product_order(
     selected_products = (BACKPACK, BIKE_LIGHT, ONESIE)
     information_page = begin_checkout(authenticated_page, selected_products)
     submit_valid_customer(information_page)
+    expect(authenticated_page).to_have_url(f"{base_url}/checkout-step-two.html")
     overview_page = CheckoutOverviewPage(authenticated_page)
 
     expected_subtotal = sum(
@@ -203,7 +205,6 @@ def test_checkout_07_review_multiple_product_order(
     )
     expected_total = expected_subtotal + expected_tax
 
-    expect(authenticated_page).to_have_url(f"{base_url}/checkout-step-two.html")
     assert_overview_contents(overview_page, selected_products)
     expect(overview_page.subtotal_label).to_have_text(
         f"Item total: ${expected_subtotal:.2f}"
@@ -223,6 +224,7 @@ def test_checkout_08_complete_purchase_and_return_home(
     selected_products = (BACKPACK, BIKE_LIGHT)
     information_page = begin_checkout(authenticated_page, selected_products)
     submit_valid_customer(information_page)
+    expect(authenticated_page).to_have_url(f"{base_url}/checkout-step-two.html")
     overview_page = CheckoutOverviewPage(authenticated_page)
     complete_page = CheckoutCompletePage(authenticated_page)
     cart_page = CartPage(authenticated_page)

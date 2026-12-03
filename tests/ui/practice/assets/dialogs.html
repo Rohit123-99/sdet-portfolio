@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Practice Dialogs</title>
+  </head>
+  <body>
+    <h1>Local dialog practice</h1>
+    <button data-test="show-alert">Show alert</button>
+    <button data-test="show-confirm">Show confirm</button>
+    <button data-test="show-prompt">Show prompt</button>
+    <p data-test="result">No dialog handled</p>
+    <script>
+      const result = document.querySelector('[data-test="result"]');
+      document.querySelector('[data-test="show-alert"]').addEventListener('click', () => {
+        alert('Practice alert message');
+        result.textContent = 'Alert accepted';
+      });
+      document.querySelector('[data-test="show-confirm"]').addEventListener('click', () => {
+        const accepted = confirm('Continue with practice confirmation?');
+        result.textContent = accepted ? 'Confirm accepted' : 'Confirm dismissed';
+      });
+      document.querySelector('[data-test="show-prompt"]').addEventListener('click', () => {
+        const value = prompt('Enter a practice value', 'Starter value');
+        result.textContent = value === null ? 'Prompt dismissed' : `Prompt submitted: ${value}`;
+      });
+    </script>
+  </body>
+</html>

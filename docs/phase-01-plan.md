@@ -89,6 +89,8 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 - **Implemented and verified:** eight KAN-11 checkout cases cover parameterized required fields, both observed cancel destinations, exact multi-product totals, completion, cleared cart state, and Back Home.
 - **Implemented and verified:** two KAN-12 cases download and parse SauceDemo's native PDF receipt, validating the file and calculated order content.
 - **Implemented and verified:** four KAN-13 cases cover logout, protected navigation, new-context storage-state authentication, and cross-context cart isolation.
+- **Implemented and verified:** eight KAN-14 local practice cases cover dialogs, iframe interaction, new tabs, and dynamic element states through a loopback HTTP server.
+- **Implemented, partially verified:** KAN-15 reuses one clean authentication state per pytest worker/browser and launches the three Playwright browsers. Smoke passes everywhere, and the complete sequential and repeated two-worker matrices ran; only PDF-01/PDF-02 fail in WebKit because SauceDemo's native PDF code raises before creating a download.
 - **Implemented, partial:** dependencies for parallel execution and Allure are declared and installed.
 - **Not implemented:** no Allure metadata/attachment integration or default failure-artifact command is present.
 - **Not implemented:** `tests/api/`, `tests/mocked/`, and `tests/api/schemas/` contain only package placeholders.
@@ -109,11 +111,11 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 | Checkout validations and completion | Implemented and verified on Chromium | CHECKOUT-01 through CHECKOUT-08 passed independently and in the 31-case combined run |
 | Native PDF receipt | Implemented and verified on Chromium | PDF-01 and PDF-02 validate native downloads and extracted order content |
 | Authentication storage state | Implemented and verified on Chromium | AUTH-01 through AUTH-04 plus four state-backed sorting cases passed |
-| Cross-browser execution | Tooling present; planned verification | Only Chromium test was run |
-| Parallel execution | Dependency present; planned verification | No parallel run performed |
+| Cross-browser execution | Partially verified | Full matrix ran with Chromium 45 passed, Firefox 45 passed, and WebKit 43 passed/2 native-PDF failures |
+| Parallel execution | Verified with known product-path failures | Two full `-n 2` runs each produced 133 passed/2 WebKit native-PDF failures, with no isolation or collision failures |
 | Screenshots, video, and traces | CLI support verified; planned suite integration | No artifact-producing test run configured |
 | Allure | Dependency present; planned integration | No results/attachments verified |
-| Dialog/frame/new-tab/dynamic examples | Planned | No practice tests found |
+| Dialog/frame/new-tab/dynamic examples | Implemented and verified on Chromium | Eight loopback-only practice cases passed |
 | Setup and learning documentation | Planned | README is only a short project summary |
 
 ## Login milestone results - December 2, 2026
@@ -577,7 +579,7 @@ Commands executed from the repository root:
 .\venv\Scripts\python.exe -m pip check
 ```
 
-KAN-12 implementation and requested Chromium verification are complete in the working tree. KAN-12 remains uncommitted and unpushed for review.
+KAN-12 implementation and requested Chromium verification were committed and pushed with KAN-13 in `8a71160`.
 
 ## KAN-13 logout and authentication-state results - December 3, 2026
 
@@ -642,7 +644,114 @@ Commands executed from the repository root:
 git diff --check
 ```
 
-KAN-13 implementation and requested Chromium verification are complete in the working tree. KAN-13 remains uncommitted and unpushed for review. Firefox, WebKit, and full parallel verification remain deferred to KAN-15.
+KAN-13 implementation and requested Chromium verification were committed and pushed with KAN-12 in `8a71160`. Firefox, WebKit, and full parallel verification moved to KAN-15.
+
+## KAN-14 browser-interaction practice results - December 3, 2026
+
+### Implemented structure and lifecycle
+
+| File | KAN-14 change |
+| --- | --- |
+| `tests/ui/practice/conftest.py` | Starts a `ThreadingHTTPServer` on `127.0.0.1` port `0`, then shuts down, closes, and joins its thread during teardown |
+| `tests/ui/practice/test_browser_interactions.py` | Adds eight `ui`/`practice` cases without smoke or SauceDemo authentication |
+| `tests/ui/practice/assets/*.html` | Adds deterministic local dialog, iframe, new-tab, and dynamic-element pages |
+| `docs/browser-practice.md` | Labels the suite as local learning examples and gives one optional exercise per topic |
+| `pytest.ini` | Registers the `practice` marker |
+
+Port `0` lets the operating system assign an available loopback port independently for every test and worker. The fixture finalizer raises if the server thread does not stop. The completed Chromium pytest process exited normally after all eight fixture teardowns, providing cleanup evidence. No fixed sleeps exist in tests; dynamic delays exist only inside the deterministic local HTML being observed.
+
+### Scenarios and verification
+
+- **PRACTICE-ALERT-01:** verify message, accept, and check UI outcome.
+- **PRACTICE-CONFIRM-01/02:** accept and dismiss with distinct UI outcomes.
+- **PRACTICE-PROMPT-01/02:** submit text and dismiss with distinct UI outcomes.
+- **PRACTICE-IFRAME-01:** fill and submit inside an iframe.
+- **PRACTICE-NEW-TAB-01:** register `expect_page()` before clicking, verify/close the page, and continue on the original.
+- **PRACTICE-DYNAMIC-01:** wait for visibility, enabled state, and text change through web-first assertions.
+
+```powershell
+.\venv\Scripts\python.exe -m pytest tests\ui\practice --collect-only -q -p no:cacheprovider --browser chromium --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui\practice -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+```
+
+Result: 8 tests collected; 8 passed in 5.76s, 0 failed, 0 skipped.
+
+The same eight practice cases also passed under Firefox and WebKit inside the final sequential matrix and both repeated parallel matrices. No server-thread teardown or loopback-port collision failure occurred.
+
+KAN-14 implementation and acceptance verification are complete in the working tree. KAN-14 remains uncommitted and unpushed.
+
+## KAN-15 cross-browser and parallel results - December 3, 2026
+
+### Authentication reuse design and evidence
+
+- `worker_auth_state_path` is session-scoped and keyed by pytest-playwright's `browser_name` plus xdist's `worker_id`.
+- It performs one real UI login into a clean context, writes one temporary state file under a worker/browser-specific `tmp_path_factory` directory, closes the setup context, and caches that immutable path across fixture re-entry.
+- An in-process `(worker_id, browser_name)` generation counter raises if the file itself is generated more than once for the same pair.
+- `state_authenticated_page_factory` still uses pytest-playwright's managed function-scoped `new_context`, so every consumer receives a fresh live context and mutable carts/pages are never shared.
+- Login tests plus AUTH-01/AUTH-02 continue to use real UI login. AUTH-03/AUTH-04 remain intact.
+- A focused Chromium `--setup-show` run covered AUTH-03, AUTH-04, and all four sorting parameters: `worker_auth_state_path` had one session setup/teardown, each of the six tests had a fresh function-scoped `new_context`, and all 6 passed in 5.85s.
+- The first parallel audit exposed that pytest can re-enter a session fixture after switching browser parameters on one worker. The original guard correctly stopped 12 sorting cases instead of silently regenerating state. Caching the existing path fixed the framework defect; the focused two-worker, three-browser sorting run then passed all 12 cases in 14.43s.
+- Both final parallel runs created exactly six state directories: one for every `gw0`/`gw1` and Chromium/Firefox/WebKit pair. The suffix for each was `0`, which is evidence that no pair generated a second state directory.
+
+### Browser binaries and smoke
+
+Playwright `1.48.0` expected and launched these installed revisions:
+
+| Browser | Runtime version |
+| --- | --- |
+| Chromium | `130.0.6723.31` |
+| Firefox | `131.0` |
+| WebKit | `18.0` |
+
+```powershell
+.\venv\Scripts\python.exe -m playwright install --dry-run chromium firefox webkit
+.\venv\Scripts\python.exe -m pytest tests\ui -q -p no:cacheprovider -m smoke --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui -q -p no:cacheprovider -m smoke --browser firefox --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui -q -p no:cacheprovider -m smoke --browser webkit --tracing=off --video=off --screenshot=off --color=no
+```
+
+Each smoke run passed 6 tests with 39 deselected and no failures/skips: Chromium 8.17s, Firefox 8.33s, WebKit 12.12s.
+
+### Full-matrix, parallel, and isolation results
+
+```powershell
+.\venv\Scripts\python.exe -m pytest tests/ui/test_sorting.py --browser webkit -q --maxfail=0
+.\venv\Scripts\python.exe -m pytest tests/ui --browser chromium --browser firefox --browser webkit --maxfail=0 --basetemp "C:\Users\Killestro\Personal Use\Study\.kan15-sequential-final" -q
+.\venv\Scripts\python.exe -m pytest tests/ui --browser chromium --browser firefox --browser webkit -n 2 --dist loadscope --maxfail=0 --basetemp "C:\Users\Killestro\Personal Use\Study\.kan15-parallel-current-1" -q
+.\venv\Scripts\python.exe -m pytest tests/ui --browser chromium --browser firefox --browser webkit -n 2 --dist loadscope --maxfail=0 --basetemp "C:\Users\Killestro\Personal Use\Study\.kan15-parallel-current-2" -q
+```
+
+The four previously unrun WebKit sorting parameters passed in 4.76s. The current-code sequential matrix ran all 135 cases with fail-fast disabled:
+
+| Browser | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| Chromium | 45 | 0 | 0 |
+| Firefox | 45 | 0 | 0 |
+| WebKit | 43 | 2 | 0 |
+| **Total** | **133** | **2** | **0** |
+
+The failures were WebKit PDF-01 and PDF-02 only. Sequential duration was 213.41s. Both complete two-worker runs reproduced exactly the same outcome with no additional failure:
+
+| Run | Passed | Failed | Skipped | Duration | Failures |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Parallel 1 | 133 | 2 | 0 | 158.50s | WebKit PDF-01/PDF-02 |
+| Parallel 2 | 133 | 2 | 0 | 162.28s | WebKit PDF-01/PDF-02 |
+
+The practice cases passed inside both parallel runs. Their function-scoped servers used loopback port `0`, and pytest exited normally after fixture teardown; no port or thread-cleanup failure occurred. Passing Chromium/Firefox receipts were written to four distinct per-test `tmp_path` directories in each parallel run. No generated PDF or authentication-state file is under the repository, and the explicit external `--basetemp` audit directories were removed after their path layouts were verified.
+
+### WebKit PDF investigation
+
+- PDF-01 and PDF-02 each reproduce independently after checkout reaches `/checkout-complete.html`; each waits 30 seconds and fails because no `download` event occurs.
+- `CheckoutCompletePage` follows Playwright's documented ordering: `page.expect_download()` is active before the native button click.
+- Instrumented WebKit inspection observed no navigation, popup, download, failed SauceDemo request, or generated `a[download]` element after the click.
+- SauceDemo dynamically loads `react-pdf.browser-C0RuLRrd.js` and `OrderReceipt-DL12-p0w.js`. Its public application bundle calls `pdf(<OrderReceipt ...>).toBlob()` and creates/clicks the download anchor only after that promise succeeds.
+- WebKit reports an unhandled promise rejection at `index-_YRElQXA.js:573:45101`: `TypeError: Expect an integer argument in the range: [0, 2^32 - 1]`. One diagnostic also observed `RangeError: WebAssembly.Table.prototype.get expects an integer less than the length of the table` at the same bundle location.
+- Confirmed cause boundary: SauceDemo's native client-side PDF promise fails before it creates a browser download; the Playwright event registration is not the fault.
+- Unconfirmed hypothesis: the embedded React-PDF/Yoga WebAssembly path in the deployed SauceDemo bundle is incompatible with this Playwright WebKit 18.0 runtime. No exact matching upstream primary-source issue was identified, so the library-level root cause is not claimed as confirmed.
+
+No dependency was upgraded, and no substitute PDF, skip, xfail, retry, or weakened assertion was added. The issue is recorded in `docs/known-issues.md`.
+
+KAN-15's browser launching, smoke, complete matrix execution, two-worker repetition, auth reuse, context isolation, temporary-path isolation, and local-server isolation are verified. KAN-15 remains **partially complete**, not fully complete, because the all-browser acceptance run still has two visible WebKit PDF failures whose library-level cause is unresolved.
 
 ## Jira mapping
 
@@ -658,8 +767,10 @@ Only known Jira IDs are mapped. Login test-case IDs and branch name `phase_01-lo
 | Product sorting | `KAN-9` | SORT-01 through SORT-04 and live dropdown evidence recorded above | Verified, committed, and pushed in `093f959` |
 | Cart behavior | `KAN-10` | CART-01 through CART-08 and live selector evidence recorded above | Verified, committed, and pushed in `88f70b5` |
 | Checkout | `KAN-11` | CHECKOUT-01 through CHECKOUT-08, live flow, and tax evidence recorded above | Verified, committed, and pushed in `60018a5` |
-| Native PDF receipts | `KAN-12` | PDF-01/PDF-02 native download and text evidence recorded above | Implemented and verified on Chromium; not committed |
-| Logout and authentication state | `KAN-13` | AUTH-01 through AUTH-04 and state-backed sorting evidence recorded above | Implemented and verified on Chromium; not committed |
+| Native PDF receipts | `KAN-12` | PDF-01/PDF-02 native download and text evidence recorded above | Verified, committed, and pushed in `8a71160` |
+| Logout and authentication state | `KAN-13` | AUTH-01 through AUTH-04 and state-backed sorting evidence recorded above | Verified, committed, and pushed in `8a71160` |
+| Browser interaction practice | `KAN-14` | Eight local Chromium cases and server cleanup evidence recorded above | Implemented and verified; not committed |
+| Cross-browser and parallel execution | `KAN-15` | Browser/smoke evidence and WebKit blocker recorded above | Partially verified; not committed |
 | Remaining Phase 1 sections | Not found | No additional Jira IDs are currently known | Planned; map when real task IDs are supplied |
 
 Do not invent Jira task IDs. Update this table when a real Jira ID is known.
@@ -757,19 +868,19 @@ Do not invent Jira task IDs. Update this table when a real Jira ID is known.
 - [x] Add an explicit UI-login setup path that writes state only to pytest's temporary per-test directory.
 - [x] Keep storage-state generation separate from login-behavior and logout tests.
 - [x] Load state through pytest-playwright's managed `new_context` fixture for authentication and sorting tests.
-- [x] Document function-scoped regeneration, lifetime, and isolation.
-- [x] Use a unique `tmp_path` state file instead of one shared writable file.
+- [x] Document one immutable state file per worker/browser, its pytest-run lifetime, and fresh-context isolation.
+- [x] Use worker/browser-specific `tmp_path_factory` directories instead of one shared writable file.
 - [x] Verify new-context authentication, logout/protected-page behavior, and cart isolation from one clean state.
 
 ### 10. Cross-browser and parallel execution
 
-- [ ] Keep browser selection on pytest-playwright CLI options rather than custom launch code.
-- [ ] Verify smoke independently with `--browser chromium`, `--browser firefox`, and `--browser webkit`.
-- [ ] Run the matrix using repeated `--browser` options supported by the installed plugin.
-- [ ] Use pytest-xdist only after tests are isolated.
-- [ ] Verify `-n 2` before recommending `-n auto`.
-- [ ] Make downloads and outputs unique by pytest node ID and worker ID.
-- [ ] Document genuine browser-specific behavior instead of hiding it with blanket skips.
+- [x] Keep browser selection on pytest-playwright CLI options rather than custom launch code.
+- [x] Verify smoke independently with `--browser chromium`, `--browser firefox`, and `--browser webkit`.
+- [x] Complete the matrix using repeated `--browser` options and `--maxfail=0`; retain the two WebKit PDF failures in the reported result.
+- [x] Run the full matrix twice with pytest-xdist and keep the WebKit PDF failures visible.
+- [x] Verify `-n 2` before recommending `-n auto`.
+- [x] Keep PDF downloads under per-test `tmp_path`, practice servers on OS-assigned ports, and auth state in worker/browser temporary directories.
+- [x] Document genuine WebKit native-PDF behavior without blanket skips or retries.
 
 ### 11. Screenshots, videos, traces, and Allure
 
@@ -784,17 +895,17 @@ Do not invent Jira task IDs. Update this table when a real Jira ID is known.
 
 Keep these under `tests/ui/practice/` and label them as practice rather than SauceDemo coverage.
 
-- [ ] **Dialogs:** accept, dismiss, prompt input, and message assertion.
-- [ ] **Frames:** locate a frame, interact inside it, and assert content.
-- [ ] **New tabs:** register `context.expect_page()` before the click, validate the new page, and return to the original page.
-- [ ] **Dynamic elements:** use locator/web-first state assertions instead of fixed sleeps.
-- [ ] Use deterministic local HTML under a clearly separated practice asset location.
-- [ ] Give each topic one basic test and one learner exercise.
+- [x] **Dialogs:** accept alert, accept/dismiss confirm, submit/dismiss prompt, and assert messages/outcomes.
+- [x] **Frames:** locate a frame, interact inside it, and assert content.
+- [x] **New tabs:** register `context.expect_page()` before the click, validate/close the new page, and continue on the original page.
+- [x] **Dynamic elements:** use locator/web-first state assertions instead of fixed sleeps.
+- [x] Use deterministic local HTML served on loopback from a clearly separated practice asset location.
+- [x] Give each topic a brief explanation and optional learner exercise in `docs/browser-practice.md`.
 
 ### 13. Setup documentation and learning guide
 
 - [ ] Expand `README.md` with actual SauceDemo scope, quick start, structure, and commands.
-- [ ] Add `docs/setup.md` with Windows PowerShell-first instructions for virtual environments, dependencies, Playwright browsers, environment/test credentials, headed/debug runs, cross-browser/parallel runs, artifacts, and Allure.
+- [x] Add `docs/setup.md` with Windows PowerShell-first environment, dependency, browser, and verified cross-browser/parallel commands; full failure-artifact and Allure guidance remains KAN-16.
 - [ ] Add `docs/learning-guide.md` after implementation so it describes real code.
 - [ ] Walk through pytest lifecycle, login, page objects, inventory/details, sorting, cart, checkout, native PDF, storage state, cross-browser/parallel, and reporting.
 - [ ] For each flow, show involved files, call sequence, data, assertions, artifacts, and one learner exercise.

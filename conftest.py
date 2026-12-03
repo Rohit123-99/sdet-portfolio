@@ -1,5 +1,8 @@
-"""Global pytest configuration. Real fixtures arrive Day 1."""
+"""Global pytest configuration."""
+
 import pytest
+
+pytest_plugins = ("fixtures.login",)
 
 
 @pytest.fixture(scope="session")

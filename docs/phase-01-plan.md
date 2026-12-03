@@ -1,0 +1,420 @@
+# Phase 1 - SauceDemo SDET Portfolio Plan
+
+## Purpose
+
+Build the first working, beginner-friendly phase of the SDET portfolio in the existing repository using Python, Playwright, pytest, and SauceDemo.
+
+This is a planning document only. The audit did not change implementation files, stage changes, commit, or push.
+
+## Status language used in this plan
+
+- **Implemented**: code or configuration is present in the current working tree.
+- **Verified**: the present behavior was directly checked by collection, execution, inspection, or Git history during this audit.
+- **Partial**: some code exists, but integration or coverage is incomplete.
+- **Planned**: no complete implementation was found; work remains for Phase 1.
+
+An implemented item is not automatically considered verified.
+
+## Correct repository audit
+
+### Repository and Git
+
+- **Verified repository:** `C:\Users\Killestro\Personal Use\Project\SDET-Portfolio\sdet-portfolio`
+- **Verified branch:** `phase_01-login_test`
+- **Verified upstream:** `origin/phase_01-login_test`
+- No applicable `AGENTS.md` was found in the repository or its checked parent directories.
+- Git is initialized and history is available.
+- Git status at the time of this audit showed three existing `AM` entries:
+  - `fixtures/login.py`
+  - `pages/login_page.py`
+  - `tests/ui/test_login.py`
+- `AM` means each file is staged as a new empty file and also has unstaged working-tree content. These are pre-existing user changes and must be preserved.
+- Git emitted a non-blocking permission warning while trying to read `C:\Users\Killestro\.config\git\ignore`; repository status was still available.
+
+### Existing repository organization
+
+The existing layout is the baseline and will be extended rather than replaced:
+
+```text
+.
+|-- conftest.py
+|-- pytest.ini
+|-- requirements.txt
+|-- README.md
+|-- .gitignore
+|-- .pre-commit-config.yaml
+|-- Dockerfile
+|-- docker-compose.yml
+|-- fixtures/
+|   `-- login.py
+|-- pages/
+|   |-- __init__.py
+|   `-- login_page.py
+|-- tests/
+|   |-- ui/
+|   |   |-- __init__.py
+|   |   `-- test_login.py
+|   |-- api/
+|   |   `-- schemas/
+|   `-- mocked/
+`-- utils/
+```
+
+Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `pages/`, reusable fixture modules under `fixtures/`, and shared helpers under `utils/`.
+
+### Verified environment and tooling
+
+- Python `3.12.0` is present in the repository virtual environment.
+- Installed packages include Playwright `1.48.0`, pytest `8.3.3`, pytest-playwright `0.5.2`, pytest-xdist `3.6.1`, and allure-pytest `2.13.5`.
+- pytest-playwright's built-in fixtures `page`, `context`, and `new_context` are discoverable.
+- pytest-playwright's CLI options are available: `--browser`, `--headed`, `--output`, `--tracing`, `--video`, and `--screenshot`.
+- pytest-xdist's `-n` / `--numprocesses` option is available.
+- `pytest.ini` already defines test discovery and the `smoke`, `regression`, `ui`, `api`, and `mocked` markers.
+- `.gitignore` already excludes virtual environments, pytest caches, Playwright outputs, Allure outputs, local environment files, generated reports, and `playwright/.auth/`.
+- Requirements already declare pytest-playwright, pytest-xdist, pytest-html, and allure-pytest.
+
+### Implemented and verified test behavior
+
+- **Implemented and verified:** `tests/ui/test_login.py` contains independent LOGIN-01 and LOGIN-02 tests using pytest-playwright's built-in `page` fixture.
+- **Verified:** pytest collects exactly two Chromium login tests.
+- **Verified:** LOGIN-01 uses `LoginPage` and `valid_credentials`, opens inventory, and confirms the product list plus its first product are visible.
+- **Verified:** LOGIN-02 uses username `standard_user` with password `xyz`, confirms the exact credentials-mismatch error, confirms the login form remains visible, remains on the login URL, and confirms inventory is not visible.
+- **Implemented and verified:** `pages/login_page.py` provides typed login/outcome locators plus `open` and `login` interactions; assertions remain in the tests.
+- **Implemented and verified:** `fixtures/login.py` provides discoverable `valid_credentials` through `pytest_plugins` in root `conftest.py`.
+- **Implemented and verified:** `base_url` now exists only in root `conftest.py`.
+- **Implemented, partial:** dependencies for parallel execution and Allure are declared and installed.
+- **Not implemented:** no Allure metadata/attachment integration or default failure-artifact command is present.
+- **Not implemented:** `tests/api/`, `tests/mocked/`, and `tests/api/schemas/` contain only package placeholders.
+- **Not implemented:** `Dockerfile` and `docker-compose.yml` are empty placeholders.
+- **Documentation gap:** README lists intended capabilities, but setup commands and SauceDemo UI scope are incomplete.
+
+### Feature status summary
+
+| Feature | Status | Evidence |
+| --- | --- | --- |
+| Successful login | Implemented and verified on Chromium | LOGIN-01 passed independently and in the combined run |
+| Login page object | Implemented and verified for login milestone | LOGIN-01 and LOGIN-02 use `LoginPage` |
+| Login data fixture | Implemented and discoverable | `valid_credentials` is registered through root `conftest.py` |
+| Negative login and logout | Partial | Incorrect-password LOGIN-02 is verified; other negative cases and logout remain planned |
+| Inventory and product details | Planned | No page objects or tests found |
+| Four sorting options | Planned | No tests found |
+| Cart behavior and persistence | Planned | No tests found |
+| Checkout validations and completion | Planned | No tests found |
+| Native PDF receipt | Live application flow verified; automated test planned | See PDF verification below |
+| Authentication storage state | Planned | Only ignore rule exists |
+| Cross-browser execution | Tooling present; planned verification | Only Chromium test was run |
+| Parallel execution | Dependency present; planned verification | No parallel run performed |
+| Screenshots, video, and traces | CLI support verified; planned suite integration | No artifact-producing test run configured |
+| Allure | Dependency present; planned integration | No results/attachments verified |
+| Dialog/frame/new-tab/dynamic examples | Planned | No practice tests found |
+| Setup and learning documentation | Planned | README is only a short project summary |
+
+## Login milestone results - December 2, 2026
+
+### Changed files
+
+| File | Milestone change |
+| --- | --- |
+| `conftest.py` | Kept the only `base_url` fixture and registered `fixtures.login` |
+| `fixtures/login.py` | Removed duplicate `base_url`; renamed and typed `valid_credentials` |
+| `pages/login_page.py` | Corrected names and type annotations; centralized login and outcome locators/interactions |
+| `tests/ui/test_login.py` | Refactored LOGIN-01 through `LoginPage`; added independent LOGIN-02 and markers |
+| `docs/phase-01-plan.md` | Recorded actual implementation, verification, and Jira contribution status |
+
+### Test and quality results
+
+| Run | Result |
+| --- | --- |
+| Collection | 2 tests collected |
+| LOGIN-01 alone on Chromium | 1 passed in 4.11s |
+| LOGIN-02 alone on Chromium | 1 passed in 1.19s |
+| Both tests together before failure exercise | 2 passed in 1.58s |
+| LOGIN-02 with intentionally wrong expected error | 1 failed in 6.76s for the intended `to_have_text` mismatch; actual text was the exact SauceDemo credentials error |
+| Both restored tests together | 2 passed in 1.56s |
+| Ruff check | Passed with `--no-cache` |
+| Ruff format check | 4 files already formatted |
+| `git diff --check` | Passed |
+
+The intentional failure was restored immediately. It is not present in the working tree.
+
+Commands executed from the repository root:
+
+```powershell
+.\venv\Scripts\python.exe -m pytest tests\ui\test_login.py --collect-only -q -p no:cacheprovider --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui\test_login.py::test_valid_login_login_01 -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui\test_login.py::test_invalid_password_login_02 -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui\test_login.py -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m ruff check --no-cache conftest.py fixtures\login.py pages\login_page.py tests\ui\test_login.py
+.\venv\Scripts\python.exe -m ruff format --check --no-cache conftest.py fixtures\login.py pages\login_page.py tests\ui\test_login.py
+git diff --check
+```
+
+The LOGIN-02 command was run once with the temporary wrong expectation and once after restoration. The combined command was also run before and after the failure exercise.
+
+### Fixture to page object to test flow
+
+1. Root `conftest.py` supplies `base_url` and registers the fixture module.
+2. `fixtures/login.py` supplies `valid_credentials`.
+3. pytest-playwright supplies a fresh `page` fixture for each test.
+4. The test creates `LoginPage(page)` and calls `open` and `login` for browser interactions.
+5. The test uses Playwright `expect` against locators exposed by the page object, keeping outcome assertions in the test.
+
+### Jira contribution
+
+- **KAN-5:** LOGIN-01 and LOGIN-02 now automate the requested valid and incorrect-password flows. This milestone contributes evidence but does not mark KAN-5 complete without checking its full Jira acceptance criteria.
+- **KAN-7:** the login tests now use the page object, a discoverable credentials fixture, root `base_url`, and pytest-playwright's `page`. This milestone contributes evidence but does not mark KAN-7 complete without checking its full Jira acceptance criteria.
+
+## Native SauceDemo PDF verification
+
+The PDF work must use SauceDemo's native flow; a separate PDF generator is not proposed for Phase 1.
+
+### Verified live behavior
+
+- A live Chromium checkout was completed through `/checkout-complete.html`.
+- The completion page displayed a native `Generate PDF order` control.
+- Activating it emitted one Playwright download event.
+- The download completed without a reported failure.
+- The suggested filename followed `swag-labs-order-<timestamp>.pdf`.
+- The audited file was 2,930 bytes and began with the `%PDF-` signature.
+
+### Still planned
+
+- Automate the native control with `page.expect_download()`.
+- Save the file under pytest-playwright's output directory using a unique test/worker path.
+- Add a PDF-reading dependency only if needed for text extraction.
+- Validate filename pattern, file existence, non-zero size, `%PDF-` signature, and expected receipt content.
+- Determine exact stable receipt fields by extracting native PDF text; do not assume field names before inspection.
+
+## Jira mapping
+
+Only known Jira IDs are mapped. Login test-case IDs and branch name `phase_01-login_test` are not treated as Jira IDs.
+
+| Work area | Jira task | Repository evidence | Status |
+| --- | --- | --- | --- |
+| Ignore virtual environments and generated files | `KAN-3` | Commit `29fb0ef` - `KAN-3: Ignore virtual environment and generated files` | Implemented and verified in Git history |
+| Valid and invalid login automation | `KAN-5` | Jira context supplied for this milestone; LOGIN-01/02 test evidence recorded above | Milestone contribution verified; full task acceptance criteria not checked |
+| Page objects and fixtures | `KAN-7` | Jira context supplied for this milestone; page-object/fixture evidence recorded above | Milestone contribution verified; full task acceptance criteria not checked |
+| Remaining Phase 1 sections | Not found | No additional Jira IDs are currently known | Planned; map when real task IDs are supplied |
+
+Do not invent Jira task IDs. Update this table when a real Jira ID is known.
+
+## Phase 1 implementation checklist
+
+### 1. Stabilize the existing login work
+
+- [x] **Verified:** retain the current passing successful-login behavior.
+- [x] Preserve the three existing `AM` files and leave their index state untouched.
+- [x] Correct naming and typing issues for the login milestone.
+- [x] Refactor the successful-login test to use `LoginPage` while preserving its assertions.
+- [x] Keep one authoritative `base_url` fixture in root `conftest.py`.
+- [x] Register `fixtures.login` through root `conftest.py`.
+- [x] Provide clearly named `valid_credentials` test data without repeating valid credentials in tests.
+- [x] Add `ui` plus appropriate `smoke`/`regression` markers.
+
+### 2. Page objects and reusable fixtures
+
+- [ ] Preserve `pages/` and add `inventory_page.py`, `product_details_page.py`, `cart_page.py`, `checkout_information_page.py`, `checkout_overview_page.py`, and `checkout_complete_page.py`.
+- [x] Keep login selectors/interactions in `LoginPage` and login outcome assertions in tests.
+- [ ] Prefer accessible locators and SauceDemo `data-test` attributes over brittle CSS chains.
+- [x] Keep and register the existing `fixtures/login.py` module.
+- [x] Use pytest-playwright's built-in `page` fixture directly for login tests; use `context` later only when required.
+- [x] Do not create a custom browser/driver fixture for login tests.
+- [ ] Use `browser_context_args` or `new_context` only where context configuration or storage state is required.
+- [ ] Use pytest parameters for equivalent data/expectation combinations.
+
+### 3. Login, logout, and access control
+
+- [x] **Implemented and verified:** valid standard-user login reaches inventory in Chromium.
+- [x] Verify incorrect password `xyz` produces the exact credentials-mismatch error while login remains visible and inventory remains unavailable.
+- [ ] Parameterize empty username, empty password, invalid credentials, and locked-out user cases.
+- [ ] Validate exact visible error messages and error dismissal where supported.
+- [ ] Verify logout returns to the login page.
+- [ ] Verify a protected URL cannot be accessed after logout.
+- [x] Ensure current login-specific tests perform real UI login rather than using storage state.
+
+### 4. Inventory and product details
+
+- [ ] Add `tests/ui/test_inventory.py` while retaining the existing `tests/ui/` organization.
+- [ ] Verify product cards display name, description, price, image, and action button.
+- [ ] Open a product detail page and compare its data with the originating inventory item.
+- [ ] Verify back-to-products navigation.
+- [ ] Verify add/remove behavior from inventory and product details.
+
+### 5. All four sorting options
+
+- [ ] Add one parameterized test covering name A-Z, name Z-A, price low-high, and price high-low.
+- [ ] Collect displayed names/prices after selecting each native option.
+- [ ] Calculate expected name order in Python.
+- [ ] Parse currency into `Decimal` before checking price order.
+- [ ] Assert both selected option and displayed sequence.
+
+### 6. Cart additions, removals, badge count, and persistence
+
+- [ ] Add `tests/ui/test_cart.py`.
+- [ ] Verify adding one product changes its button state and shows badge `1`.
+- [ ] Verify multiple products produce the exact badge count and correct cart rows.
+- [ ] Remove products from inventory and cart; verify badge decrement and disappearance at zero.
+- [ ] Verify cart contents persist across inventory, product details, cart, continue-shopping navigation, and same-context reload.
+- [ ] Explore logout/login and new-context behavior before encoding expectations for those boundaries.
+- [ ] Start every test from an isolated context/known cart state so parallel order does not matter.
+
+### 7. Checkout validation, cancellation, totals, and completion
+
+- [ ] Add `tests/ui/test_checkout.py`.
+- [ ] Parameterize required-field validation for first name, last name, and postal code.
+- [ ] Verify cancellation from checkout information and overview returns to the observed destination and preserves observed cart state.
+- [ ] Verify overview products and prices match selected cart contents.
+- [ ] Calculate expected subtotal with `Decimal`.
+- [ ] Parse and validate item subtotal, tax, and grand total using an explicit rounding rule.
+- [ ] Complete checkout and verify confirmation heading/message and post-order cart state.
+- [ ] Keep one readable end-to-end happy path plus focused validation/cancellation tests.
+
+### 8. Native PDF receipt download and content validation
+
+- [x] **Live flow verified:** SauceDemo provides a native `Generate PDF order` download after checkout completion.
+- [ ] Add `tests/ui/test_pdf_receipt.py` or a clearly named receipt test within `test_checkout.py`.
+- [ ] Register `page.expect_download()` before clicking the native control.
+- [ ] Save the download to pytest-playwright's output directory with a worker-safe path.
+- [ ] Validate native suggested filename pattern.
+- [ ] Validate no download failure, non-zero size, and `%PDF-` signature.
+- [ ] Extract text from the native PDF and validate stable content against the completed order.
+- [ ] Attach the receipt to Allure when useful.
+- [ ] Do not add a separate PDF-generation extension unless a later requirement explicitly calls for one.
+
+### 9. Authentication and storage state
+
+- [ ] Add an explicit setup path that performs UI login and writes state under `playwright/.auth/` or another ignored path.
+- [ ] Keep storage-state generation separate from login-behavior tests.
+- [ ] Load state through pytest-playwright context configuration for non-login tests.
+- [ ] Document regeneration.
+- [ ] Prevent parallel workers from rewriting one shared state file; generate it before the parallel suite or use safe worker-specific setup.
+- [ ] Verify stored state, then verify logout/protected-page behavior with a clean context.
+
+### 10. Cross-browser and parallel execution
+
+- [ ] Keep browser selection on pytest-playwright CLI options rather than custom launch code.
+- [ ] Verify smoke independently with `--browser chromium`, `--browser firefox`, and `--browser webkit`.
+- [ ] Run the matrix using repeated `--browser` options supported by the installed plugin.
+- [ ] Use pytest-xdist only after tests are isolated.
+- [ ] Verify `-n 2` before recommending `-n auto`.
+- [ ] Make downloads and outputs unique by pytest node ID and worker ID.
+- [ ] Document genuine browser-specific behavior instead of hiding it with blanket skips.
+
+### 11. Screenshots, videos, traces, and Allure
+
+- [ ] Reuse pytest-playwright CLI options: `--screenshot=only-on-failure`, `--video=retain-on-failure`, `--tracing=retain-on-failure`, and `--output=test-results`.
+- [ ] Do not duplicate those captures in custom fixtures unless a verified gap requires it.
+- [ ] Add a small pytest hook/helper that attaches retained artifacts to Allure after failure.
+- [ ] Add useful Allure titles, features, stories, severity, and steps without wrapping every locator action.
+- [ ] Verify a controlled failing test produces screenshot, video, trace, and Allure evidence; keep it disabled or separate afterward.
+- [ ] Document the Allure CLI prerequisite and report commands.
+
+### 12. Separate practice examples
+
+Keep these under `tests/ui/practice/` and label them as practice rather than SauceDemo coverage.
+
+- [ ] **Dialogs:** accept, dismiss, prompt input, and message assertion.
+- [ ] **Frames:** locate a frame, interact inside it, and assert content.
+- [ ] **New tabs:** register `context.expect_page()` before the click, validate the new page, and return to the original page.
+- [ ] **Dynamic elements:** use locator/web-first state assertions instead of fixed sleeps.
+- [ ] Use deterministic local HTML under a clearly separated practice asset location.
+- [ ] Give each topic one basic test and one learner exercise.
+
+### 13. Setup documentation and learning guide
+
+- [ ] Expand `README.md` with actual SauceDemo scope, quick start, structure, and commands.
+- [ ] Add `docs/setup.md` with Windows PowerShell-first instructions for virtual environments, dependencies, Playwright browsers, environment/test credentials, headed/debug runs, cross-browser/parallel runs, artifacts, and Allure.
+- [ ] Add `docs/learning-guide.md` after implementation so it describes real code.
+- [ ] Walk through pytest lifecycle, login, page objects, inventory/details, sorting, cart, checkout, native PDF, storage state, cross-browser/parallel, and reporting.
+- [ ] For each flow, show involved files, call sequence, data, assertions, artifacts, and one learner exercise.
+
+## Planned additions preserving the existing layout
+
+```text
+pages/
+|-- inventory_page.py
+|-- product_details_page.py
+|-- cart_page.py
+|-- checkout_information_page.py
+|-- checkout_overview_page.py
+`-- checkout_complete_page.py
+
+tests/ui/
+|-- test_login.py                 # preserve and extend existing file
+|-- test_inventory.py
+|-- test_sorting.py
+|-- test_cart.py
+|-- test_checkout.py
+|-- test_pdf_receipt.py
+`-- practice/
+    |-- test_dialogs.py
+    |-- test_frames.py
+    |-- test_new_tabs.py
+    `-- test_dynamic_elements.py
+
+docs/
+|-- phase-01-plan.md
+|-- setup.md
+`-- learning-guide.md
+```
+
+Do not move UI tests out of `tests/ui/`, and do not replace the repository with the structure from the earlier Study-folder audit.
+
+## Intended commands using existing plugins
+
+These are documentation targets and should be verified as implementation progresses:
+
+```powershell
+python -m pytest tests/ui/test_login.py --browser chromium
+python -m pytest tests/ui/test_login.py --browser chromium --headed
+
+python -m pytest tests/ui --browser chromium `
+  --screenshot=only-on-failure `
+  --video=retain-on-failure `
+  --tracing=retain-on-failure `
+  --output=test-results
+
+python -m pytest tests/ui -m smoke `
+  --browser chromium --browser firefox --browser webkit
+
+python -m pytest tests/ui --browser chromium -n 2
+python -m pytest tests/ui --alluredir=allure-results
+```
+
+## Recommended implementation order
+
+1. Preserve and stabilize current passing login work.
+2. Integrate `LoginPage` and register only fixtures actually needed.
+3. Add negative login/logout tests.
+4. Add inventory/product page objects and tests.
+5. Add all four parameterized sorting checks.
+6. Add isolated cart and persistence tests.
+7. Add checkout validation, cancellation, totals, and completion.
+8. Automate and validate the verified native PDF download.
+9. Add storage-state setup/reuse without weakening login tests.
+10. Verify Firefox/WebKit and then parallel execution.
+11. Enable pytest-playwright failure artifacts and attach them to Allure.
+12. Add separate local practice examples.
+13. Complete setup and flow-by-flow learning documentation.
+
+## Verification gates
+
+- **Login:** existing Chromium test remains green after page-object refactoring; negative cases and logout pass.
+- **Inventory:** data matches across inventory and product details.
+- **Sorting:** all four options pass from calculated expected sequences.
+- **Cart:** add/remove/count/persistence tests pass independently and in changed order.
+- **Checkout:** validations, cancellations, totals, and completion pass without fixed sleeps.
+- **PDF:** native download is captured and expected receipt content is extracted and asserted.
+- **Authentication:** storage-state tests pass while login tests still exercise the real form.
+- **Browsers:** smoke passes separately on Chromium, Firefox, and WebKit.
+- **Parallel:** repeated `-n 2` runs show no state or artifact collisions.
+- **Reporting:** a controlled failure produces screenshot, video, trace, and readable Allure attachments.
+- **Documentation:** a fresh setup can follow documented commands successfully.
+
+## Out of scope for this first implementation pass
+
+- Reorganizing or replacing `tests/ui`, `tests/api`, or `tests/mocked`.
+- Completing empty Docker files before the local UI framework is stable.
+- CI/CD, cloud grids, mobile emulation, visual regression, accessibility scanning, performance testing, or database validation.
+- A custom PDF generator while SauceDemo's verified native receipt flow satisfies the requirement.
+- Custom browser/driver lifecycle code that duplicates pytest-playwright.

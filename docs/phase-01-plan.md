@@ -84,6 +84,7 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 - **Implemented and verified:** `base_url` now exists only in root `conftest.py`.
 - **Implemented and verified:** `InventoryPage` and `ProductDetailsPage` centralize inventory/detail locators and navigation, while `authenticated_page` provides fresh function-scoped UI login for inventory tests.
 - **Implemented and verified:** the explicit six-product inventory catalog, complete cards, name/image detail navigation, matching details, loaded images, and Back to Products behavior pass on Chromium.
+- **Implemented and verified:** one parameterized KAN-9 test covers all four native sorting options using the shared explicit catalog and `Decimal` price ordering.
 - **Implemented, partial:** dependencies for parallel execution and Allure are declared and installed.
 - **Not implemented:** no Allure metadata/attachment integration or default failure-artifact command is present.
 - **Not implemented:** `tests/api/`, `tests/mocked/`, and `tests/api/schemas/` contain only package placeholders.
@@ -99,7 +100,7 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 | Login data fixture | Implemented and discoverable | `valid_credentials` is registered through root `conftest.py` |
 | Negative login and logout | Partial | Parameterized LOGIN-02 through LOGIN-07 are verified; logout remains planned |
 | Inventory and product details | Implemented and verified on Chromium | Four KAN-8 cases cover catalog, cards, both detail navigation paths, matching data, and return navigation |
-| Four sorting options | Planned | No tests found |
+| Four sorting options | Implemented and verified on Chromium | SORT-01 through SORT-04 passed independently and in the 15-case combined run |
 | Cart behavior and persistence | Planned | No tests found |
 | Checkout validations and completion | Planned | No tests found |
 | Native PDF receipt | Live application flow verified; automated test planned | See PDF verification below |
@@ -327,7 +328,65 @@ Commands executed from the repository root:
 git diff --check
 ```
 
-KAN-8 implementation and requested verification are complete in the working tree. No KAN-8 files were staged, committed, or pushed.
+KAN-8 implementation and requested verification were committed and pushed in `4b02d06`.
+
+## KAN-9 product-sorting results - December 3, 2026
+
+### Live UI findings used for implementation
+
+The live standard-user inventory exposes these native dropdown labels and values:
+
+| Label | Value |
+| --- | --- |
+| Name (A to Z) | `az` |
+| Name (Z to A) | `za` |
+| Price (low to high) | `lohi` |
+| Price (high to low) | `hilo` |
+
+The initial selected value was `az`. These values were observed before they were encoded in the test parameters.
+
+### Implemented structure
+
+| File | KAN-9 change |
+| --- | --- |
+| `pages/inventory_page.py` | Adds centralized sort-dropdown and product-price locators plus the sort-selection action |
+| `tests/ui/inventory_data.py` | Holds the shared explicit six-product catalog used as the independent expectation source |
+| `tests/ui/test_inventory.py` | Imports the shared catalog without changing its four existing scenarios |
+| `tests/ui/test_sorting.py` | Adds one parameterized test for SORT-01 through SORT-04 |
+
+Each parameter case receives a fresh function-scoped `authenticated_page`. Expected name and price sequences are calculated from `EXPECTED_PRODUCTS`, not from the post-sort UI. Prices are parsed with `Decimal`; Playwright's retrying locator assertions verify the selected dropdown value, complete item count, and complete rendered sequence. No sorting case has the `smoke` marker, so the existing smoke selection remains unchanged. Cart behavior remains deferred to KAN-10.
+
+### Verification results
+
+| Run | Result |
+| --- | --- |
+| Sorting collection | 4 tests collected |
+| SORT-01 individually | 1 passed in 1.21s |
+| SORT-02 individually | 1 passed in 1.27s |
+| SORT-03 individually | 1 passed in 1.35s |
+| SORT-04 individually | 1 passed in 1.18s |
+| Combined login/inventory/sorting suite | 15 passed in 8.34s |
+| Combined smoke selection | 3 passed, 12 deselected in 2.11s |
+| Ruff check | Passed |
+| Ruff format check | 4 files already formatted after applying one formatting-only change |
+| `git diff --check` | Passed |
+
+Commands executed from the repository root:
+
+```powershell
+.\venv\Scripts\python.exe -m pytest tests\ui\test_sorting.py --collect-only -q -p no:cacheprovider --browser chromium --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_sorting.py::test_inventory_products_can_be_sorted[chromium-SORT-01-name-a-to-z]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_sorting.py::test_inventory_products_can_be_sorted[chromium-SORT-02-name-z-to-a]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_sorting.py::test_inventory_products_can_be_sorted[chromium-SORT-03-price-low-to-high]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_sorting.py::test_inventory_products_can_be_sorted[chromium-SORT-04-price-high-to-low]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui\test_login.py tests\ui\test_inventory.py tests\ui\test_sorting.py -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui\test_login.py tests\ui\test_inventory.py tests\ui\test_sorting.py -q -p no:cacheprovider --browser chromium -m smoke --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m ruff check pages\inventory_page.py tests\ui\inventory_data.py tests\ui\test_inventory.py tests\ui\test_sorting.py
+.\venv\Scripts\python.exe -m ruff format --check pages\inventory_page.py tests\ui\inventory_data.py tests\ui\test_inventory.py tests\ui\test_sorting.py
+git diff --check
+```
+
+KAN-9 implementation and requested Chromium verification are complete in the working tree. KAN-9 changes remain uncommitted and unpushed for review.
 
 ## Native SauceDemo PDF verification
 
@@ -360,7 +419,8 @@ Only known Jira IDs are mapped. Login test-case IDs and branch name `phase_01-lo
 | Valid and invalid login automation | `KAN-5` | Jira context supplied for this milestone; LOGIN-01/02 test evidence recorded above | Milestone contribution verified; full task acceptance criteria not checked |
 | Page objects and fixtures | `KAN-7` | Acceptance review and current verification evidence recorded above | Verified, committed, and pushed in `1c2b4e3` |
 | Parameterized negative login matrix | `KAN-6` | LOGIN-02 through LOGIN-07 and marker-selection evidence recorded above | Verified, committed, and pushed in `b34ee83` |
-| Inventory and product-details validation | `KAN-8` | Four current Chromium cases and live-inspection evidence recorded above | Provided implementation and verification scope complete; not committed |
+| Inventory and product-details validation | `KAN-8` | Four Chromium cases and live-inspection evidence recorded above | Verified, committed, and pushed in `4b02d06` |
+| Product sorting | `KAN-9` | SORT-01 through SORT-04 and live dropdown evidence recorded above | Implemented and verified on Chromium; not committed |
 | Remaining Phase 1 sections | Not found | No additional Jira IDs are currently known | Planned; map when real task IDs are supplied |
 
 Do not invent Jira task IDs. Update this table when a real Jira ID is known.
@@ -413,11 +473,11 @@ Do not invent Jira task IDs. Update this table when a real Jira ID is known.
 
 ### 5. All four sorting options
 
-- [ ] Add one parameterized test covering name A-Z, name Z-A, price low-high, and price high-low.
-- [ ] Collect displayed names/prices after selecting each native option.
-- [ ] Calculate expected name order in Python.
-- [ ] Parse currency into `Decimal` before checking price order.
-- [ ] Assert both selected option and displayed sequence.
+- [x] Add one parameterized test covering name A-Z, name Z-A, price low-high, and price high-low.
+- [x] Collect displayed names/prices after selecting each native option.
+- [x] Calculate expected name order in Python from the explicit shared catalog.
+- [x] Parse currency into `Decimal` before checking price order.
+- [x] Assert selected option, complete count, and complete displayed sequence with retrying Playwright assertions.
 
 ### 6. Cart additions, removals, badge count, and persistence
 

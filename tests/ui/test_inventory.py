@@ -1,81 +1,11 @@
 import re
-from dataclasses import dataclass
 
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
 from pages.inventory_page import InventoryPage
 from pages.product_details_page import ProductDetailsPage
-
-
-@dataclass(frozen=True)
-class ExpectedProduct:
-    name: str
-    description: str
-    price: str
-    image_asset: str
-
-
-EXPECTED_PRODUCTS = (
-    ExpectedProduct(
-        name="Sauce Labs Backpack",
-        description=(
-            "carry.allTheThings() with the sleek, streamlined Sly Pack that "
-            "melds uncompromising style with unequaled laptop and tablet protection."
-        ),
-        price="$29.99",
-        image_asset="sauce-backpack-1200x1500",
-    ),
-    ExpectedProduct(
-        name="Sauce Labs Bike Light",
-        description=(
-            "A red light isn't the desired state in testing but it sure helps when "
-            "riding your bike at night. Water-resistant with 3 lighting modes, 1 "
-            "AAA battery included."
-        ),
-        price="$9.99",
-        image_asset="bike-light-1200x1500",
-    ),
-    ExpectedProduct(
-        name="Sauce Labs Bolt T-Shirt",
-        description=(
-            "Get your testing superhero on with the Sauce Labs bolt T-shirt. From "
-            "American Apparel, 100% ringspun combed cotton, heather gray with red bolt."
-        ),
-        price="$15.99",
-        image_asset="bolt-shirt-1200x1500",
-    ),
-    ExpectedProduct(
-        name="Sauce Labs Fleece Jacket",
-        description=(
-            "It's not every day that you come across a midweight quarter-zip fleece "
-            "jacket capable of handling everything from a relaxing day outdoors to a "
-            "busy day at the office."
-        ),
-        price="$49.99",
-        image_asset="sauce-pullover-1200x1500",
-    ),
-    ExpectedProduct(
-        name="Sauce Labs Onesie",
-        description=(
-            "Rib snap infant onesie for the junior automation engineer in development. "
-            "Reinforced 3-snap bottom closure, two-needle hemmed sleeved and bottom "
-            "won't unravel."
-        ),
-        price="$7.99",
-        image_asset="red-onesie-1200x1500",
-    ),
-    ExpectedProduct(
-        name="Test.allTheThings() T-Shirt (Red)",
-        description=(
-            "This classic Sauce Labs t-shirt is perfect to wear when cozying up to your "
-            "keyboard to automate a few tests. Super-soft and comfy ringspun combed "
-            "cotton."
-        ),
-        price="$15.99",
-        image_asset="red-tatt-1200x1500",
-    ),
-)
+from tests.ui.inventory_data import EXPECTED_PRODUCTS, ExpectedProduct
 
 
 def assert_loaded_product_image(image: Locator, product: ExpectedProduct) -> None:

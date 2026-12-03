@@ -19,6 +19,9 @@ class InventoryPage:
     def product_card(self, product_name: str) -> Locator:
         return self.product_cards.filter(has_text=product_name)
 
+    def open(self, base_url: str) -> None:
+        self.page.goto(f"{base_url}/inventory.html")
+
     def product_name(self, card: Locator) -> Locator:
         return card.locator("[data-test='inventory-item-name']")
 

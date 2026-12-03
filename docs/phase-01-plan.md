@@ -87,6 +87,8 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 - **Implemented and verified:** one parameterized KAN-9 test covers all four native sorting options using the shared explicit catalog and `Decimal` price ordering.
 - **Implemented and verified:** eight isolated KAN-10 cart cases cover inventory/detail add and remove actions, badge state, exact cart data, navigation persistence, and same-context reload persistence.
 - **Implemented and verified:** eight KAN-11 checkout cases cover parameterized required fields, both observed cancel destinations, exact multi-product totals, completion, cleared cart state, and Back Home.
+- **Implemented and verified:** two KAN-12 cases download and parse SauceDemo's native PDF receipt, validating the file and calculated order content.
+- **Implemented and verified:** four KAN-13 cases cover logout, protected navigation, new-context storage-state authentication, and cross-context cart isolation.
 - **Implemented, partial:** dependencies for parallel execution and Allure are declared and installed.
 - **Not implemented:** no Allure metadata/attachment integration or default failure-artifact command is present.
 - **Not implemented:** `tests/api/`, `tests/mocked/`, and `tests/api/schemas/` contain only package placeholders.
@@ -105,8 +107,8 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 | Four sorting options | Implemented and verified on Chromium | SORT-01 through SORT-04 passed independently and in the 15-case combined run |
 | Cart behavior and persistence | Implemented and verified on Chromium | CART-01 through CART-08 passed independently and in the 23-case combined run |
 | Checkout validations and completion | Implemented and verified on Chromium | CHECKOUT-01 through CHECKOUT-08 passed independently and in the 31-case combined run |
-| Native PDF receipt | Live application flow verified; automated test planned | See PDF verification below |
-| Authentication storage state | Planned | Only ignore rule exists |
+| Native PDF receipt | Implemented and verified on Chromium | PDF-01 and PDF-02 validate native downloads and extracted order content |
+| Authentication storage state | Implemented and verified on Chromium | AUTH-01 through AUTH-04 plus four state-backed sorting cases passed |
 | Cross-browser execution | Tooling present; planned verification | Only Chromium test was run |
 | Parallel execution | Dependency present; planned verification | No parallel run performed |
 | Screenshots, video, and traces | CLI support verified; planned suite integration | No artifact-producing test run configured |
@@ -536,28 +538,111 @@ Commands executed from the repository root:
 git diff --check
 ```
 
-KAN-11 implementation and requested Chromium verification are complete in the working tree. KAN-11 changes remain uncommitted and unpushed for review.
+KAN-11 implementation and requested Chromium verification were committed and pushed in `60018a5`.
 
-## Native SauceDemo PDF verification
+## KAN-12 native PDF receipt results - December 3, 2026
 
-The PDF work must use SauceDemo's native flow; a separate PDF generator is not proposed for Phase 1.
+### Implementation and native receipt findings
 
-### Verified live behavior
+| File | KAN-12 change |
+| --- | --- |
+| `pages/checkout_complete_page.py` | Adds the native Generate PDF order locator and registers `expect_download()` before clicking |
+| `tests/ui/test_pdf_receipt.py` | Adds parameterized PDF-01 and PDF-02 native receipt checks |
+| `utils/pdf_receipt.py` | Adds shared `pypdf` extraction and whitespace normalization |
+| `requirements.txt` | Pins `pypdf==7.2.0`, the only new dependency |
 
-- A live Chromium checkout was completed through `/checkout-complete.html`.
-- The completion page displayed a native `Generate PDF order` control.
-- Activating it emitted one Playwright download event.
-- The download completed without a reported failure.
-- The suggested filename followed `swag-labs-order-<timestamp>.pdf`.
-- The audited file was 2,930 bytes and began with the `%PDF-` signature.
+Each test completes a real order with fictional Morgan Sample customer data, saves the native download under pytest's per-test `tmp_path`, checks `download.failure() is None`, validates the timestamp-shaped filename without fixing its value, checks non-zero size and `%PDF-`, and extracts stable receipt text. Expected subtotal, 8% `ROUND_HALF_UP` tax, and total come from the shared catalog.
 
-### Still planned
+The native receipt contains product names and prices but no explicit quantity column. Because SauceDemo supports one of each distinct inventory product, PDF-02 verifies quantity-one semantics by requiring each selected `name + price` line to appear exactly once. This limitation is documented rather than inventing a quantity field. Order timestamps are deliberately not asserted.
 
-- Automate the native control with `page.expect_download()`.
-- Save the file under pytest-playwright's output directory using a unique test/worker path.
-- Add a PDF-reading dependency only if needed for text extraction.
-- Validate filename pattern, file existence, non-zero size, `%PDF-` signature, and expected receipt content.
-- Determine exact stable receipt fields by extracting native PDF text; do not assume field names before inspection.
+### Verification results
+
+| Run | Result |
+| --- | --- |
+| PDF collection | 2 tests collected |
+| PDF-01 individually | 1 passed in 1.87s |
+| PDF-02 individually | 1 passed in 1.95s |
+| Ruff check | Passed |
+| Ruff format check | 3 files already formatted |
+| Dependency check | `pip check`: no broken requirements |
+
+Commands executed from the repository root:
+
+```powershell
+.\venv\Scripts\python.exe -m pytest tests\ui\test_pdf_receipt.py --collect-only -q -p no:cacheprovider --browser chromium --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_pdf_receipt.py::test_native_pdf_receipt_contains_expected_order_information[chromium-PDF-01-single-product-receipt]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_pdf_receipt.py::test_native_pdf_receipt_contains_expected_order_information[chromium-PDF-02-multiple-product-receipt]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m ruff check pages\checkout_complete_page.py utils\pdf_receipt.py tests\ui\test_pdf_receipt.py
+.\venv\Scripts\python.exe -m ruff format --check pages\checkout_complete_page.py utils\pdf_receipt.py tests\ui\test_pdf_receipt.py
+.\venv\Scripts\python.exe -m pip check
+```
+
+KAN-12 implementation and requested Chromium verification are complete in the working tree. KAN-12 remains uncommitted and unpushed for review.
+
+## KAN-13 logout and authentication-state results - December 3, 2026
+
+### Authentication storage findings and design
+
+- The current application stores authentication in a `session-username` cookie. No authentication key was found in session storage; observed local-storage keys were unrelated telemetry keys.
+- Plain Playwright `context.storage_state()` captured the cookie and authenticated a new context that navigated directly to `/inventory.html`; no workaround or custom browser lifecycle was required.
+- `generated_auth_state_path` performs a real UI login in a fresh empty-cart context and writes state to that test's pytest `tmp_path`. The file is temporary, function-scoped, worker-safe, and never committed.
+- `state_authenticated_page_factory` creates contexts through pytest-playwright's supported `new_context` fixture using the generated state. `state_authenticated_page` provides the simple single-page form.
+- State is regenerated for every consuming test, and each call to the factory creates an isolated context from the same unchanged clean file. Later cart changes are not written back to the file or shared between contexts.
+- This per-test regeneration is correct but intentionally conservative. KAN-15 will improve it to one immutable clean state per pytest worker and browser where fixture scopes permit, while retaining fresh contexts and isolated carts for every test.
+- Login tests and AUTH-01/AUTH-02 retain the UI-login path. AUTH-03/AUTH-04 intentionally exercise generated state. The four sorting parameters now use `state_authenticated_page`, proving a non-authentication suite genuinely consumes the fixture.
+- Logout returns to `/`. A direct inventory attempt briefly exposes the requested URL, then the client guard settles on `/` with `Epic sadface: You can only access '/inventory.html' when you are logged in.` and the visible login form. AUTH-02 originally asserted the transient URL, failed for that reason, was corrected to the stable retrying outcome, and passed.
+- Authentication-state contents are never printed or attached.
+
+### Implemented structure
+
+| File | KAN-13 change |
+| --- | --- |
+| `pages/navigation.py` | Adds shared menu and logout actions |
+| `pages/inventory_page.py` | Adds direct inventory navigation for access-control checks/state pages |
+| `fixtures/authentication.py` | Adds UI-generated temporary state, a managed state-page factory, and `state_authenticated_page` |
+| `conftest.py` | Registers the authentication fixtures |
+| `tests/ui/test_authentication.py` | Adds AUTH-01 through AUTH-04 |
+| `tests/ui/test_sorting.py` | Uses `state_authenticated_page` for all four non-authentication sorting cases |
+
+### Verification results
+
+| Run | Result |
+| --- | --- |
+| Authentication collection | 4 tests collected |
+| AUTH-01 individually | 1 passed in 2.12s |
+| AUTH-02 first run | 1 failed because the expected transient URL did not match the stable root URL |
+| AUTH-02 corrected rerun | 1 passed in 2.09s |
+| AUTH-03 individually | 1 passed in 1.88s |
+| AUTH-04 individually | 1 passed in 2.42s |
+| Corrected authentication file | 4 passed in 6.19s |
+| State-backed sorting file | 4 passed in 4.82s |
+| Integrated UI collection | 37 tests collected |
+| Integrated Chromium UI suite | 37 passed in 34.38s |
+| Integrated smoke selection | 6 passed, 31 deselected in 5.66s |
+| Ruff check/format | Passed; final files formatted |
+| Dependency check | `pip check`: no broken requirements |
+| `git diff --check` | Passed |
+
+Commands executed from the repository root:
+
+```powershell
+.\venv\Scripts\python.exe -m pytest tests\ui\test_authentication.py --collect-only -q -p no:cacheprovider --browser chromium --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_authentication.py::test_auth_01_logout_returns_to_login_form[chromium]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_authentication.py::test_auth_02_logged_out_user_cannot_access_inventory[chromium]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_authentication.py::test_auth_03_storage_state_authenticates_new_context[chromium]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_authentication.py::test_auth_04_cart_is_isolated_between_state_contexts[chromium]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui\test_authentication.py -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui\test_sorting.py -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui --collect-only -q -p no:cacheprovider --browser chromium --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui -q -p no:cacheprovider --browser chromium -m smoke --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m ruff check conftest.py fixtures\authentication.py pages\inventory_page.py pages\navigation.py tests\ui\test_authentication.py tests\ui\test_sorting.py
+.\venv\Scripts\python.exe -m ruff format --check conftest.py fixtures\authentication.py pages\inventory_page.py pages\navigation.py tests\ui\test_authentication.py tests\ui\test_sorting.py
+.\venv\Scripts\python.exe -m pip check
+git diff --check
+```
+
+KAN-13 implementation and requested Chromium verification are complete in the working tree. KAN-13 remains uncommitted and unpushed for review. Firefox, WebKit, and full parallel verification remain deferred to KAN-15.
 
 ## Jira mapping
 
@@ -572,7 +657,9 @@ Only known Jira IDs are mapped. Login test-case IDs and branch name `phase_01-lo
 | Inventory and product-details validation | `KAN-8` | Four Chromium cases and live-inspection evidence recorded above | Verified, committed, and pushed in `4b02d06` |
 | Product sorting | `KAN-9` | SORT-01 through SORT-04 and live dropdown evidence recorded above | Verified, committed, and pushed in `093f959` |
 | Cart behavior | `KAN-10` | CART-01 through CART-08 and live selector evidence recorded above | Verified, committed, and pushed in `88f70b5` |
-| Checkout | `KAN-11` | CHECKOUT-01 through CHECKOUT-08, live flow, and tax evidence recorded above | Implemented and verified on Chromium; not committed |
+| Checkout | `KAN-11` | CHECKOUT-01 through CHECKOUT-08, live flow, and tax evidence recorded above | Verified, committed, and pushed in `60018a5` |
+| Native PDF receipts | `KAN-12` | PDF-01/PDF-02 native download and text evidence recorded above | Implemented and verified on Chromium; not committed |
+| Logout and authentication state | `KAN-13` | AUTH-01 through AUTH-04 and state-backed sorting evidence recorded above | Implemented and verified on Chromium; not committed |
 | Remaining Phase 1 sections | Not found | No additional Jira IDs are currently known | Planned; map when real task IDs are supplied |
 
 Do not invent Jira task IDs. Update this table when a real Jira ID is known.
@@ -600,7 +687,7 @@ Do not invent Jira task IDs. Update this table when a real Jira ID is known.
 - [x] Keep and register the existing `fixtures/login.py` module.
 - [x] Use pytest-playwright's built-in `page` fixture directly for login tests; use `context` later only when required.
 - [x] Do not create a custom browser/driver fixture for login tests.
-- [ ] Use `browser_context_args` or `new_context` only where context configuration or storage state is required.
+- [x] Use pytest-playwright's `new_context` only where KAN-13 storage state or context isolation requires it.
 - [x] Use pytest parameters for the LOGIN-02 through LOGIN-07 data/expectation combinations.
 
 ### 3. Login, logout, and access control
@@ -611,8 +698,8 @@ Do not invent Jira task IDs. Update this table when a real Jira ID is known.
 - [x] Validate the exact visible error for every KAN-6 negative case.
 - [ ] Verify error dismissal where supported.
 - [x] Mark all login cases `ui` and `regression`, with LOGIN-01 and LOGIN-02 also selected by `smoke`.
-- [ ] Verify logout returns to the login page.
-- [ ] Verify a protected URL cannot be accessed after logout.
+- [x] Verify logout returns to the login page.
+- [x] Verify a protected URL cannot be accessed after logout and assert the stable root URL plus exact observed error.
 - [x] Ensure current login-specific tests perform real UI login rather than using storage state.
 
 ### 4. Inventory and product details
@@ -639,7 +726,7 @@ Do not invent Jira task IDs. Update this table when a real Jira ID is known.
 - [x] Verify multiple products produce the exact badge count and correct cart rows.
 - [x] Remove products from inventory and cart; verify badge decrement and disappearance at zero.
 - [x] Verify cart contents persist across inventory, product details, cart, Continue Shopping navigation, and same-context reload.
-- [ ] Explore logout/login and new-context behavior before encoding expectations for those boundaries.
+- [x] Verify logout separately and confirm new contexts from clean authentication state do not share later cart changes.
 - [x] Start every cart test from an isolated function-scoped context/known empty cart state so order does not matter.
 
 ### 7. Checkout validation, cancellation, totals, and completion
@@ -656,23 +743,23 @@ Do not invent Jira task IDs. Update this table when a real Jira ID is known.
 ### 8. Native PDF receipt download and content validation
 
 - [x] **Live flow verified:** SauceDemo provides a native `Generate PDF order` download after checkout completion.
-- [ ] Add `tests/ui/test_pdf_receipt.py` or a clearly named receipt test within `test_checkout.py`.
-- [ ] Register `page.expect_download()` before clicking the native control.
-- [ ] Save the download to pytest-playwright's output directory with a worker-safe path.
-- [ ] Validate native suggested filename pattern.
-- [ ] Validate no download failure, non-zero size, and `%PDF-` signature.
-- [ ] Extract text from the native PDF and validate stable content against the completed order.
+- [x] Add `tests/ui/test_pdf_receipt.py` with PDF-01 and PDF-02.
+- [x] Register `page.expect_download()` before clicking the native control.
+- [x] Save each download to pytest's per-test, worker-safe `tmp_path`.
+- [x] Validate native suggested filename pattern without asserting its timestamp.
+- [x] Validate no download failure, non-zero size, and `%PDF-` signature.
+- [x] Extract normalized native PDF text and validate stable customer, product, price, subtotal, tax, total, and confirmation content.
 - [ ] Attach the receipt to Allure when useful.
 - [ ] Do not add a separate PDF-generation extension unless a later requirement explicitly calls for one.
 
 ### 9. Authentication and storage state
 
-- [ ] Add an explicit setup path that performs UI login and writes state under `playwright/.auth/` or another ignored path.
-- [ ] Keep storage-state generation separate from login-behavior tests.
-- [ ] Load state through pytest-playwright context configuration for non-login tests.
-- [ ] Document regeneration.
-- [ ] Prevent parallel workers from rewriting one shared state file; generate it before the parallel suite or use safe worker-specific setup.
-- [ ] Verify stored state, then verify logout/protected-page behavior with a clean context.
+- [x] Add an explicit UI-login setup path that writes state only to pytest's temporary per-test directory.
+- [x] Keep storage-state generation separate from login-behavior and logout tests.
+- [x] Load state through pytest-playwright's managed `new_context` fixture for authentication and sorting tests.
+- [x] Document function-scoped regeneration, lifetime, and isolation.
+- [x] Use a unique `tmp_path` state file instead of one shared writable file.
+- [x] Verify new-context authentication, logout/protected-page behavior, and cart isolation from one clean state.
 
 ### 10. Cross-browser and parallel execution
 

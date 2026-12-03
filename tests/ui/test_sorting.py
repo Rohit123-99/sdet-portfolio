@@ -19,13 +19,13 @@ from tests.ui.inventory_data import EXPECTED_PRODUCTS
     ],
 )
 def test_inventory_products_can_be_sorted(
-    authenticated_page: Page,
+    state_authenticated_page: Page,
     option_value: str,
     sort_field: str,
     reverse: bool,
 ) -> None:
     """SORT-01 through SORT-04: all products follow the selected ordering."""
-    inventory_page = InventoryPage(authenticated_page)
+    inventory_page = InventoryPage(state_authenticated_page)
 
     if sort_field == "name":
         expected_values = [

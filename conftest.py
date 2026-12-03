@@ -2,7 +2,7 @@
 
 import pytest
 
-pytest_plugins = ("fixtures.login",)
+pytest_plugins = ("fixtures.authentication", "fixtures.login")
 
 
 @pytest.fixture(scope="session")

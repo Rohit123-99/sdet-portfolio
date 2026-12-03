@@ -12,6 +12,7 @@ class CartPage:
         self.continue_shopping_button: Locator = page.locator(
             "[data-test='continue-shopping']"
         )
+        self.checkout_button: Locator = page.locator("[data-test='checkout']")
 
     def open(self) -> None:
         self.cart_link.click()
@@ -39,6 +40,9 @@ class CartPage:
 
     def continue_shopping(self) -> None:
         self.continue_shopping_button.click()
+
+    def checkout(self) -> None:
+        self.checkout_button.click()
 
     def reload(self) -> None:
         self.page.reload()

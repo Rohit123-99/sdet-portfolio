@@ -86,6 +86,7 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 - **Implemented and verified:** the explicit six-product inventory catalog, complete cards, name/image detail navigation, matching details, loaded images, and Back to Products behavior pass on Chromium.
 - **Implemented and verified:** one parameterized KAN-9 test covers all four native sorting options using the shared explicit catalog and `Decimal` price ordering.
 - **Implemented and verified:** eight isolated KAN-10 cart cases cover inventory/detail add and remove actions, badge state, exact cart data, navigation persistence, and same-context reload persistence.
+- **Implemented and verified:** eight KAN-11 checkout cases cover parameterized required fields, both observed cancel destinations, exact multi-product totals, completion, cleared cart state, and Back Home.
 - **Implemented, partial:** dependencies for parallel execution and Allure are declared and installed.
 - **Not implemented:** no Allure metadata/attachment integration or default failure-artifact command is present.
 - **Not implemented:** `tests/api/`, `tests/mocked/`, and `tests/api/schemas/` contain only package placeholders.
@@ -103,7 +104,7 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 | Inventory and product details | Implemented and verified on Chromium | Four KAN-8 cases cover catalog, cards, both detail navigation paths, matching data, and return navigation |
 | Four sorting options | Implemented and verified on Chromium | SORT-01 through SORT-04 passed independently and in the 15-case combined run |
 | Cart behavior and persistence | Implemented and verified on Chromium | CART-01 through CART-08 passed independently and in the 23-case combined run |
-| Checkout validations and completion | Planned | No tests found |
+| Checkout validations and completion | Implemented and verified on Chromium | CHECKOUT-01 through CHECKOUT-08 passed independently and in the 31-case combined run |
 | Native PDF receipt | Live application flow verified; automated test planned | See PDF verification below |
 | Authentication storage state | Planned | Only ignore rule exists |
 | Cross-browser execution | Tooling present; planned verification | Only Chromium test was run |
@@ -459,7 +460,83 @@ Commands executed from the repository root:
 git diff --check
 ```
 
-KAN-10 implementation and requested Chromium verification are complete in the working tree. KAN-10 changes remain uncommitted and unpushed for review.
+KAN-10 implementation and requested Chromium verification were committed and pushed in `88f70b5`.
+
+## KAN-11 checkout results - December 3, 2026
+
+### Live checkout findings and assumptions
+
+- Submitting all empty fields, or an empty first name with otherwise valid data, shows `Error: First Name is required` and remains on `/checkout-step-one.html`.
+- An empty last name shows `Error: Last Name is required`; an empty postal code shows `Error: Postal Code is required`.
+- Cancel from customer information returns to `/cart.html` and retains the cart.
+- Cancel from checkout overview returns to `/inventory.html`, not the cart, while retaining the cart. The tests encode this as observed application behavior rather than assuming both Cancel buttons share a destination.
+- Completion shows `Thank you for your order!` and `Your order has been dispatched, and will arrive just as fast as the pony can get there!`.
+- Finish clears the cart badge and stored cart rows. Back Home returns to `/inventory.html` with selected-product buttons reset to Add to cart.
+- The tests use clearly fictional customer data: Avery Tester, postal code `10001`.
+
+### Tax rule verification
+
+Before implementation, three live overview orders were compared with independently calculated catalog totals:
+
+| Catalog subtotal | Calculated 8% tax with `ROUND_HALF_UP` | Displayed tax | Displayed total |
+| --- | --- | --- | --- |
+| `$29.99` | `$2.40` | `$2.40` | `$32.39` |
+| `$17.98` | `$1.44` | `$1.44` | `$19.42` |
+| `$47.97` | `$3.84` | `$3.84` | `$51.81` |
+
+These independent samples support the application rule used by CHECKOUT-07: tax is 8% of the subtotal, rounded to one cent using `Decimal.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)`. The expected subtotal comes only from the shared explicit catalog, and expected tax is calculated from that subtotal rather than copied or derived from the displayed tax.
+
+### Implemented structure
+
+| File | KAN-11 change |
+| --- | --- |
+| `pages/cart_page.py` | Adds the cart-to-checkout action |
+| `pages/checkout_information_page.py` | Centralizes customer fields, error, Continue, and Cancel |
+| `pages/checkout_overview_page.py` | Centralizes order rows, totals, Cancel, and Finish |
+| `pages/checkout_complete_page.py` | Centralizes confirmation content and Back Home |
+| `tests/ui/test_checkout.py` | Adds CHECKOUT-01 through CHECKOUT-08 with shared catalog expectations and fictional customer data |
+
+Each collected case receives a fresh function-scoped `authenticated_page` and creates its own cart. CHECKOUT-01 through CHECKOUT-04 are one parameterized test with readable case IDs. All eight cases have `ui` and `regression`; CHECKOUT-08 also has `smoke`. No PDF download, logout, or storage-state behavior was implemented.
+
+### Verification results
+
+| Run | Result |
+| --- | --- |
+| Checkout collection | 8 tests collected: 4 validation parameters plus 4 focused scenarios |
+| CHECKOUT-01 individually | 1 passed in 1.95s |
+| CHECKOUT-02 individually | 1 passed in 1.92s |
+| CHECKOUT-03 individually | 1 passed in 1.95s |
+| CHECKOUT-04 individually | 1 passed in 2.11s |
+| CHECKOUT-05 individually | 1 passed in 2.05s |
+| CHECKOUT-06 individually | 1 passed in 2.14s |
+| CHECKOUT-07 individually | 1 passed in 2.25s |
+| CHECKOUT-08 individually | 1 passed in 1.96s |
+| Combined login/inventory/sorting/cart/checkout suite | 31 passed in 19.50s |
+| Combined smoke selection | 5 passed, 26 deselected in 3.48s |
+| Ruff check | Passed |
+| Ruff format check | 5 files already formatted after applying two formatting-only changes |
+| `git diff --check` | Passed |
+
+Commands executed from the repository root:
+
+```powershell
+.\venv\Scripts\python.exe -m pytest tests\ui\test_checkout.py --collect-only -q -p no:cacheprovider --browser chromium --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_checkout.py::test_checkout_required_field_validation[chromium-CHECKOUT-01-all-fields-empty]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_checkout.py::test_checkout_required_field_validation[chromium-CHECKOUT-02-first-name-empty]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_checkout.py::test_checkout_required_field_validation[chromium-CHECKOUT-03-last-name-empty]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_checkout.py::test_checkout_required_field_validation[chromium-CHECKOUT-04-postal-code-empty]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_checkout.py::test_checkout_05_cancel_from_customer_information[chromium]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_checkout.py::test_checkout_06_cancel_from_overview[chromium]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_checkout.py::test_checkout_07_review_multiple_product_order[chromium]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_checkout.py::test_checkout_08_complete_purchase_and_return_home[chromium]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui\test_login.py tests\ui\test_inventory.py tests\ui\test_sorting.py tests\ui\test_cart.py tests\ui\test_checkout.py -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui\test_login.py tests\ui\test_inventory.py tests\ui\test_sorting.py tests\ui\test_cart.py tests\ui\test_checkout.py -q -p no:cacheprovider --browser chromium -m smoke --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m ruff check pages\cart_page.py pages\checkout_information_page.py pages\checkout_overview_page.py pages\checkout_complete_page.py tests\ui\test_checkout.py
+.\venv\Scripts\python.exe -m ruff format --check pages\cart_page.py pages\checkout_information_page.py pages\checkout_overview_page.py pages\checkout_complete_page.py tests\ui\test_checkout.py
+git diff --check
+```
+
+KAN-11 implementation and requested Chromium verification are complete in the working tree. KAN-11 changes remain uncommitted and unpushed for review.
 
 ## Native SauceDemo PDF verification
 
@@ -494,7 +571,8 @@ Only known Jira IDs are mapped. Login test-case IDs and branch name `phase_01-lo
 | Parameterized negative login matrix | `KAN-6` | LOGIN-02 through LOGIN-07 and marker-selection evidence recorded above | Verified, committed, and pushed in `b34ee83` |
 | Inventory and product-details validation | `KAN-8` | Four Chromium cases and live-inspection evidence recorded above | Verified, committed, and pushed in `4b02d06` |
 | Product sorting | `KAN-9` | SORT-01 through SORT-04 and live dropdown evidence recorded above | Verified, committed, and pushed in `093f959` |
-| Cart behavior | `KAN-10` | CART-01 through CART-08 and live selector evidence recorded above | Implemented and verified on Chromium; not committed |
+| Cart behavior | `KAN-10` | CART-01 through CART-08 and live selector evidence recorded above | Verified, committed, and pushed in `88f70b5` |
+| Checkout | `KAN-11` | CHECKOUT-01 through CHECKOUT-08, live flow, and tax evidence recorded above | Implemented and verified on Chromium; not committed |
 | Remaining Phase 1 sections | Not found | No additional Jira IDs are currently known | Planned; map when real task IDs are supplied |
 
 Do not invent Jira task IDs. Update this table when a real Jira ID is known.
@@ -516,7 +594,7 @@ Do not invent Jira task IDs. Update this table when a real Jira ID is known.
 
 - [x] Add and use `InventoryPage` and `ProductDetailsPage` for KAN-8.
 - [x] Add and use `CartPage` for KAN-10.
-- [ ] Add checkout page objects in their later milestone.
+- [x] Add and use checkout information, overview, and completion page objects for KAN-11.
 - [x] Keep login selectors/interactions in `LoginPage` and login outcome assertions in tests.
 - [x] Use accessible locators and SauceDemo `data-test` attributes for the login milestone; inventory abstraction remains KAN-8.
 - [x] Keep and register the existing `fixtures/login.py` module.
@@ -566,14 +644,14 @@ Do not invent Jira task IDs. Update this table when a real Jira ID is known.
 
 ### 7. Checkout validation, cancellation, totals, and completion
 
-- [ ] Add `tests/ui/test_checkout.py`.
-- [ ] Parameterize required-field validation for first name, last name, and postal code.
-- [ ] Verify cancellation from checkout information and overview returns to the observed destination and preserves observed cart state.
-- [ ] Verify overview products and prices match selected cart contents.
-- [ ] Calculate expected subtotal with `Decimal`.
-- [ ] Parse and validate item subtotal, tax, and grand total using an explicit rounding rule.
-- [ ] Complete checkout and verify confirmation heading/message and post-order cart state.
-- [ ] Keep one readable end-to-end happy path plus focused validation/cancellation tests.
+- [x] Add `tests/ui/test_checkout.py`.
+- [x] Parameterize required-field validation for first name, last name, and postal code.
+- [x] Verify cancellation from checkout information and overview returns to each observed destination and preserves observed cart state.
+- [x] Verify overview products, descriptions, quantities, and prices match selected cart contents.
+- [x] Calculate expected subtotal with `Decimal` from the shared explicit catalog.
+- [x] Validate subtotal, 8% tax with `ROUND_HALF_UP`, and grand total against independently calculated values.
+- [x] Complete checkout and verify exact confirmation heading/message, cleared cart/badge, Back Home, and reset product buttons.
+- [x] Keep CHECKOUT-08 as the readable smoke happy path alongside focused validation/cancellation tests.
 
 ### 8. Native PDF receipt download and content validation
 

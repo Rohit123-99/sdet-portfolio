@@ -1,5 +1,12 @@
 # Project setup and verified execution commands
 
+## Prerequisites
+
+- Python 3.12 and Git.
+- Network access to install packages, browser binaries, and reach SauceDemo.
+- Optional for HTML reports: Java plus Allure Commandline. The verified local
+  CLI was 2.43.0. It is external to `requirements.txt`.
+
 ## Windows PowerShell setup
 
 ```powershell
@@ -48,6 +55,50 @@ Parallel with two workers:
 ```
 
 Repeat the parallel command once to audit isolation. Each practice server binds to `127.0.0.1` with port `0`, each PDF uses pytest `tmp_path`, and each worker/browser authentication state has its own temporary directory. An optional explicit `--basetemp` outside the repository makes those paths easy to audit after the run; use a different directory for each concurrent or repeated run.
+
+## Failure evidence and Allure
+
+```powershell
+.\venv\Scripts\python.exe -m pytest tests\ui --browser chromium `
+  --screenshot=only-on-failure `
+  --video=retain-on-failure `
+  --tracing=retain-on-failure `
+  --output=test-results `
+  --alluredir=allure-results --clean-alluredir
+
+allure.cmd generate allure-results -o allure-report --clean
+allure.cmd open allure-report
+```
+
+The retain-on-failure policy removes Playwright recordings for passing tests.
+For failed tests, `utils/reporting.py` attaches the retained screenshot, trace,
+and video to the matching Allure result after managed context teardown. This
+works for the ordinary `page` fixture and state-backed pages created through
+`new_context`.
+
+Use `allure.cmd` when PowerShell execution policy blocks the npm `allure.ps1`
+shim. Generated artifacts and reports are ignored by Git. Storage-state files
+are never attached. Detailed commands, including the opt-in intentional failure
+demo, are in [Reporting and failure evidence](reporting.md).
+
+## Verified clean-environment reproduction
+
+The following check used a new temporary Python 3.12 virtual environment outside
+the repository. It did not modify the existing `venv`.
+
+```powershell
+python -m venv <temporary-path>
+<temporary-path>\Scripts\python.exe -m pip install -r requirements.txt
+<temporary-path>\Scripts\python.exe -m playwright install chromium
+<temporary-path>\Scripts\python.exe -m pip check
+<temporary-path>\Scripts\python.exe -m pytest tests\ui `
+  -m "smoke or practice" --browser chromium -q
+```
+
+Actual result on December 3, 2026: pinned requirements installed successfully,
+`pip check` reported no broken requirements, and pytest reported `14 passed, 31
+deselected in 15.63s`. The environment contained Python 3.12.0, Playwright
+1.48.0, pytest 8.3.3, pytest-playwright 0.5.2, and allure-pytest 2.13.5.
 
 ## Verification status and current limitation
 

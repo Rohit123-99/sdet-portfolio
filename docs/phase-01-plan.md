@@ -91,11 +91,11 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 - **Implemented and verified:** four KAN-13 cases cover logout, protected navigation, new-context storage-state authentication, and cross-context cart isolation.
 - **Implemented and verified:** eight KAN-14 local practice cases cover dialogs, iframe interaction, new tabs, and dynamic element states through a loopback HTTP server.
 - **Implemented, partially verified:** KAN-15 reuses one clean authentication state per pytest worker/browser and launches the three Playwright browsers. Smoke passes everywhere, and the complete sequential and repeated two-worker matrices ran; only PDF-01/PDF-02 fail in WebKit because SauceDemo's native PDF code raises before creating a download.
+- **Implemented and verified:** KAN-16 retains failure screenshots, videos, and traces through pytest-playwright, links them to Allure results after context teardown, and provides an opt-in two-worker failure demonstration.
+- **Implemented and verified:** KAN-17 replaces placeholder portfolio claims with reproducible setup, framework responsibilities, a six-flow learning guide, concept mapping, and implementation-grounded interview questions.
 - **Implemented, partial:** dependencies for parallel execution and Allure are declared and installed.
-- **Not implemented:** no Allure metadata/attachment integration or default failure-artifact command is present.
 - **Not implemented:** `tests/api/`, `tests/mocked/`, and `tests/api/schemas/` contain only package placeholders.
 - **Not implemented:** `Dockerfile` and `docker-compose.yml` are empty placeholders.
-- **Documentation gap:** README lists intended capabilities, but setup commands and SauceDemo UI scope are incomplete.
 
 ### Feature status summary
 
@@ -113,10 +113,10 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 | Authentication storage state | Implemented and verified on Chromium | AUTH-01 through AUTH-04 plus four state-backed sorting cases passed |
 | Cross-browser execution | Partially verified | Full matrix ran with Chromium 45 passed, Firefox 45 passed, and WebKit 43 passed/2 native-PDF failures |
 | Parallel execution | Verified with known product-path failures | Two full `-n 2` runs each produced 133 passed/2 WebKit native-PDF failures, with no isolation or collision failures |
-| Screenshots, video, and traces | CLI support verified; planned suite integration | No artifact-producing test run configured |
-| Allure | Dependency present; planned integration | No results/attachments verified |
+| Screenshots, video, and traces | Implemented and verified | Ordinary/state-backed failures retain readable PNG, WebM, and trace ZIP evidence |
+| Allure | Implemented and verified with a documented UI boundary | Full rendered overview verified; attachment references/files and direct artifact readability verified; opening attachments inside the Allure UI remains unchecked |
 | Dialog/frame/new-tab/dynamic examples | Implemented and verified on Chromium | Eight loopback-only practice cases passed |
-| Setup and learning documentation | Planned | README is only a short project summary |
+| Setup and learning documentation | Implemented and verified | README, setup, reporting, practice, known-issue, and learning guides reflect current code |
 
 ## Login milestone results - December 2, 2026
 
@@ -678,7 +678,8 @@ Result: 8 tests collected; 8 passed in 5.76s, 0 failed, 0 skipped.
 
 The same eight practice cases also passed under Firefox and WebKit inside the final sequential matrix and both repeated parallel matrices. No server-thread teardown or loopback-port collision failure occurred.
 
-KAN-14 implementation and acceptance verification are complete in the working tree. KAN-14 remains uncommitted and unpushed.
+KAN-14 implementation and acceptance verification were finalized, committed,
+and pushed in `2b38272`.
 
 ## KAN-15 cross-browser and parallel results - December 3, 2026
 
@@ -751,7 +752,123 @@ The practice cases passed inside both parallel runs. Their function-scoped serve
 
 No dependency was upgraded, and no substitute PDF, skip, xfail, retry, or weakened assertion was added. The issue is recorded in `docs/known-issues.md`.
 
-KAN-15's browser launching, smoke, complete matrix execution, two-worker repetition, auth reuse, context isolation, temporary-path isolation, and local-server isolation are verified. KAN-15 remains **partially complete**, not fully complete, because the all-browser acceptance run still has two visible WebKit PDF failures whose library-level cause is unresolved.
+KAN-15's browser launching, smoke, complete matrix execution, two-worker repetition, auth reuse, context isolation, temporary-path isolation, and local-server isolation are verified. The work was finalized, committed, and pushed in `2b38272`. KAN-15 remains **partially complete**, not fully complete, because the all-browser acceptance run still has two visible WebKit PDF failures whose library-level cause is unresolved.
+
+## KAN-16 failure evidence and Allure results - December 3, 2026
+
+### Implementation
+
+- `utils/reporting.py` adds an opt-in `--run-artifact-demo` switch, deselects
+  intentional failures by default, and attaches retained Playwright PNG, WebM,
+  and trace ZIP files to the active Allure result after context teardown.
+- The hook reuses pytest-playwright's installed screenshot, video, trace,
+  `--output`, and managed `new_context` behavior. It does not implement a second
+  browser/context lifecycle.
+- Artifact directories are derived from the complete pytest node ID, including
+  browser and readable parameter IDs. This keeps browser and parallel cases
+  separate.
+- `tests/diagnostics/test_failure_evidence.py` contains two explicit diagnostic
+  failures: one using the ordinary `page` fixture and one using the existing
+  state-backed page fixture. Normal collection deselects both unless the opt-in
+  flag is present.
+- `docs/reporting.md` documents retention, the diagnostic, trace/report opening,
+  external Allure tooling, and the rule against attaching authentication state.
+
+### Focused verification
+
+Normal collection reported `45/47 tests collected (2 deselected)`, proving the
+intentional diagnostics are excluded. The explicit Chromium `-n 2 --dist load`
+run intentionally reported 2 failed in 7.75s: the ordinary-page case ran on
+`gw0` and the state-backed case on `gw1`.
+
+Each diagnostic produced and correctly linked to its own Allure result:
+
+- one readable PNG screenshot;
+- one valid trace ZIP containing `trace.trace`; and
+- one playable 800x450 WebM. The observed durations were 8.48s and 5.48s.
+
+Chromium rendered the state-backed screenshot successfully, opened both WebM
+files with `readyState=4`, and read both trace archives without a corrupt member.
+The distinct node-ID directories and Allure sources did not collide.
+
+A passing ordinary login test and passing state-backed authentication test then
+reported `2 passed in 2.50s`. With retain-on-failure options enabled, no
+Playwright output directory or evidence attachment remained for either pass.
+
+The focused WebKit PDF run stayed red: `2 failed in 66.29s`. Allure recorded two
+broken results, each linked to its screenshot, trace, and video. No skip, xfail,
+retry, or assertion change was introduced.
+
+### Allure and final matrix
+
+Allure Commandline 2.43.0 generated the local HTML report successfully. A final
+complete reporting-enabled run used Chromium, Firefox, WebKit, two xdist workers,
+and `--maxfail=0`:
+
+| Result | Count |
+| --- | ---: |
+| Passed | 133 |
+| Failed in pytest | 2 |
+| Skipped | 0 |
+| Allure passed | 133 |
+| Allure broken | 2 |
+
+Duration was 184.64s. The only failures were WebKit PDF-01/PDF-02. The final
+Allure HTML summary contains all 135 results and only those two results retain
+Playwright evidence.
+
+User-provided screenshots of the rendered full report confirmed 135 executions,
+133 passed, 2 broken, 98.51% passed, WebKit PDF-01/PDF-02 as the broken cases,
+and 24 passing practice executions. The previously viewed two-case, 0%-passed
+report was the separate focused WebKit PDF run, not the complete matrix.
+
+The retained PNGs, WebMs, and trace ZIPs were opened directly and verified for
+readability/integrity. The Allure result records reference the corresponding
+existing files. Opening those attachments from inside the rendered Allure UI
+remains unverified and is not required to finalize this implementation.
+
+KAN-16 is implemented, verified within the boundary above, and reviewed for
+finalization.
+
+## KAN-17 portfolio documentation and learning walkthrough - December 3, 2026
+
+### Documentation
+
+- `README.md` now states the real SauceDemo purpose, implemented coverage,
+  pinned stack, commands, structure, verified counts, and incomplete WebKit PDF
+  acceptance. Placeholder claims for API, Docker, and CI/CD implementation were
+  removed.
+- `docs/setup.md` now covers prerequisites, clean setup, smoke/regression/practice,
+  browser/parallel execution, failure evidence, Allure generation, external CLI
+  needs, and the verified clean-environment result.
+- `docs/learning-guide.md` walks through successful and negative login,
+  inventory/cart/checkout/PDF, authentication state, browser/parallel isolation,
+  and artifact-led debugging. It maps actual Python, pytest, and Playwright
+  concepts, lists unimplemented learning topics, and includes implementation-
+  grounded interview questions with tradeoffs.
+- Existing practice, reporting, setup, and known-issue pages are linked rather
+  than copied wholesale.
+
+### Clean-environment verification
+
+A new temporary Python 3.12 virtual environment was created outside the
+repository. The existing repository `venv` was not modified.
+
+```powershell
+python -m venv <temporary-path>
+<temporary-path>\Scripts\python.exe -m pip install -r requirements.txt
+<temporary-path>\Scripts\python.exe -m playwright install chromium
+<temporary-path>\Scripts\python.exe -m pip check
+<temporary-path>\Scripts\python.exe -m pytest tests\ui -m "smoke or practice" --browser chromium -q
+```
+
+Pinned requirements installed successfully, Chromium resolved successfully,
+`pip check` found no broken requirements, and the representative run reported
+`14 passed, 31 deselected in 15.63s`. Verified versions were Python 3.12.0,
+Playwright 1.48.0, pytest 8.3.3, pytest-playwright 0.5.2, and allure-pytest 2.13.5.
+
+KAN-17 is implemented and verified, and reviewed for finalization. Phase 1 is
+not declared fully complete or fully green.
 
 ## Jira mapping
 
@@ -769,8 +886,10 @@ Only known Jira IDs are mapped. Login test-case IDs and branch name `phase_01-lo
 | Checkout | `KAN-11` | CHECKOUT-01 through CHECKOUT-08, live flow, and tax evidence recorded above | Verified, committed, and pushed in `60018a5` |
 | Native PDF receipts | `KAN-12` | PDF-01/PDF-02 native download and text evidence recorded above | Verified, committed, and pushed in `8a71160` |
 | Logout and authentication state | `KAN-13` | AUTH-01 through AUTH-04 and state-backed sorting evidence recorded above | Verified, committed, and pushed in `8a71160` |
-| Browser interaction practice | `KAN-14` | Eight local Chromium cases and server cleanup evidence recorded above | Implemented and verified; not committed |
-| Cross-browser and parallel execution | `KAN-15` | Browser/smoke evidence and WebKit blocker recorded above | Partially verified; not committed |
+| Browser interaction practice | `KAN-14` | Eight local Chromium cases and server cleanup evidence recorded above | Verified, committed, and pushed in `2b38272` |
+| Cross-browser and parallel execution | `KAN-15` | Browser/smoke evidence and WebKit blocker recorded above | Infrastructure verified; acceptance incomplete; committed and pushed in `2b38272` |
+| Failure evidence and Allure reporting | `KAN-16` | Ordinary/state-backed diagnostics, WebKit evidence, and final 135-result report recorded above | Implemented, verified, and reviewed for finalization |
+| Portfolio documentation and learning walkthrough | `KAN-17` | README, setup/reporting guides, walkthrough, interview questions, and clean-environment evidence | Implemented, verified, and reviewed for finalization |
 | Remaining Phase 1 sections | Not found | No additional Jira IDs are currently known | Planned; map when real task IDs are supplied |
 
 Do not invent Jira task IDs. Update this table when a real Jira ID is known.
@@ -884,12 +1003,12 @@ Do not invent Jira task IDs. Update this table when a real Jira ID is known.
 
 ### 11. Screenshots, videos, traces, and Allure
 
-- [ ] Reuse pytest-playwright CLI options: `--screenshot=only-on-failure`, `--video=retain-on-failure`, `--tracing=retain-on-failure`, and `--output=test-results`.
-- [ ] Do not duplicate those captures in custom fixtures unless a verified gap requires it.
-- [ ] Add a small pytest hook/helper that attaches retained artifacts to Allure after failure.
-- [ ] Add useful Allure titles, features, stories, severity, and steps without wrapping every locator action.
-- [ ] Verify a controlled failing test produces screenshot, video, trace, and Allure evidence; keep it disabled or separate afterward.
-- [ ] Document the Allure CLI prerequisite and report commands.
+- [x] Reuse pytest-playwright CLI options: `--screenshot=only-on-failure`, `--video=retain-on-failure`, `--tracing=retain-on-failure`, and `--output=test-results`.
+- [x] Do not duplicate those captures in custom fixtures; add only post-teardown Allure linkage.
+- [x] Add a small pytest hook/helper that attaches retained artifacts to Allure after failure.
+- [x] Preserve clear function names, readable case IDs, and browser parameters in pytest and Allure results.
+- [x] Verify controlled ordinary/state-backed failures produce screenshot, video, trace, and Allure evidence; keep them opt-in.
+- [x] Document the Allure CLI prerequisite, report commands, retention, and security boundary.
 
 ### 12. Separate practice examples
 
@@ -904,11 +1023,11 @@ Keep these under `tests/ui/practice/` and label them as practice rather than Sau
 
 ### 13. Setup documentation and learning guide
 
-- [ ] Expand `README.md` with actual SauceDemo scope, quick start, structure, and commands.
-- [x] Add `docs/setup.md` with Windows PowerShell-first environment, dependency, browser, and verified cross-browser/parallel commands; full failure-artifact and Allure guidance remains KAN-16.
-- [ ] Add `docs/learning-guide.md` after implementation so it describes real code.
-- [ ] Walk through pytest lifecycle, login, page objects, inventory/details, sorting, cart, checkout, native PDF, storage state, cross-browser/parallel, and reporting.
-- [ ] For each flow, show involved files, call sequence, data, assertions, artifacts, and one learner exercise.
+- [x] Expand `README.md` with actual SauceDemo scope, quick start, structure, commands, and current acceptance status.
+- [x] Add `docs/setup.md` with Windows PowerShell-first environment, dependency, browser, cross-browser/parallel, failure-evidence, and Allure commands.
+- [x] Add `docs/learning-guide.md` describing the implemented framework rather than planned code.
+- [x] Walk through login, page objects, inventory/cart/checkout/PDF, storage state, cross-browser/parallel, and reporting.
+- [x] Map concepts, tradeoffs, learner exercises, remaining practice topics, and interview questions to actual files and flows.
 
 ## Planned additions preserving the existing layout
 

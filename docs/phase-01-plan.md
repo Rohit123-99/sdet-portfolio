@@ -82,6 +82,8 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 - **Implemented and verified:** `pages/login_page.py` provides typed login locators plus `open` and `login` interactions; scenario outcome assertions remain in the tests.
 - **Implemented and verified:** `fixtures/login.py` provides discoverable `valid_credentials` through `pytest_plugins` in root `conftest.py`.
 - **Implemented and verified:** `base_url` now exists only in root `conftest.py`.
+- **Implemented and verified:** `InventoryPage` and `ProductDetailsPage` centralize inventory/detail locators and navigation, while `authenticated_page` provides fresh function-scoped UI login for inventory tests.
+- **Implemented and verified:** the explicit six-product inventory catalog, complete cards, name/image detail navigation, matching details, loaded images, and Back to Products behavior pass on Chromium.
 - **Implemented, partial:** dependencies for parallel execution and Allure are declared and installed.
 - **Not implemented:** no Allure metadata/attachment integration or default failure-artifact command is present.
 - **Not implemented:** `tests/api/`, `tests/mocked/`, and `tests/api/schemas/` contain only package placeholders.
@@ -96,7 +98,7 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 | Login page object | Implemented and verified for login milestone | All login cases use `LoginPage`; inventory ownership remains deferred to KAN-8 |
 | Login data fixture | Implemented and discoverable | `valid_credentials` is registered through root `conftest.py` |
 | Negative login and logout | Partial | Parameterized LOGIN-02 through LOGIN-07 are verified; logout remains planned |
-| Inventory and product details | Planned | No page objects or tests found |
+| Inventory and product details | Implemented and verified on Chromium | Four KAN-8 cases cover catalog, cards, both detail navigation paths, matching data, and return navigation |
 | Four sorting options | Planned | No tests found |
 | Cart behavior and persistence | Planned | No tests found |
 | Checkout validations and completion | Planned | No tests found |
@@ -259,7 +261,73 @@ Commands executed from the repository root:
 git diff --check
 ```
 
-All supplied KAN-7 acceptance criteria are implemented and verified in the working tree. Inventory page-object work remains explicitly deferred to KAN-8. Logout and storage-state work were not started.
+All supplied KAN-7 acceptance criteria were implemented and verified, then committed and pushed in `1c2b4e3`. Logout and storage-state work were not started.
+
+## KAN-8 inventory and product-details results - December 3, 2026
+
+### Live UI findings used for implementation
+
+- The standard-user inventory contains six products with explicit names, descriptions, prices, image asset stems, and Add to cart buttons.
+- Product images were complete with positive `naturalWidth` values during live inspection.
+- Both product-name and product-image controls open `/inventory-item.html?id=<id>`.
+- Product detail name, description, price, image source/alt, and loaded state match the selected inventory product.
+- Back to Products returns to `/inventory.html`.
+- SauceDemo exposes product name/image anchors with button roles, so the page object deliberately uses the actual card `<button>` for the action-button locator instead of a broad role locator.
+
+### Implemented structure
+
+| File | KAN-8 change |
+| --- | --- |
+| `pages/inventory_page.py` | Centralizes inventory list/card fields, action-button locator, and name/image navigation |
+| `pages/product_details_page.py` | Centralizes detail fields, image, and Back to Products action |
+| `fixtures/login.py` | Adds function-scoped `authenticated_page` using `LoginPage` and `valid_credentials` |
+| `tests/ui/test_inventory.py` | Adds explicit six-product data and four inventory/detail scenarios |
+| `tests/ui/test_login.py` | Uses `InventoryPage` locators for post-login inventory outcomes |
+
+Login tests do not request `authenticated_page`, so they continue to start unauthenticated. Storage state remains deferred to KAN-13.
+
+### Test scenarios
+
+- **INVENTORY-01 (smoke):** exact product count and ordered names from explicit test data.
+- **INVENTORY-02:** every card has exact name, description, price, loaded expected image, and visible Add to cart button without clicking it.
+- **INVENTORY-03:** open Backpack through its name, verify exact details/image, and return to inventory.
+- **INVENTORY-04:** open Bike Light through its image, verify exact details/image, and return to inventory.
+
+No sorting or cart action behavior was implemented; those remain KAN-9 and KAN-10.
+
+### Verification results
+
+| Run | Result |
+| --- | --- |
+| Inventory collection | 4 tests collected |
+| Auth fixture discovery | `authenticated_page`, `valid_credentials`, and pytest-playwright `page` discovered |
+| INVENTORY-01 individually | 1 passed in 1.05s |
+| INVENTORY-02 individually | 1 passed in 1.53s |
+| INVENTORY-03 name navigation individually | 1 passed in 1.21s |
+| INVENTORY-04 image navigation individually | 1 passed in 1.54s |
+| Combined login/inventory suite | 11 passed in 6.67s |
+| Combined smoke selection | 3 passed, 8 deselected in 2.02s |
+| Ruff check | Passed |
+| Ruff format check | 7 files already formatted |
+| `git diff --check` | Passed |
+
+Commands executed from the repository root:
+
+```powershell
+.\venv\Scripts\python.exe -m pytest tests\ui\test_inventory.py --collect-only -q -p no:cacheprovider --color=no
+.\venv\Scripts\python.exe -m pytest --fixtures -q -p no:cacheprovider --color=no | Select-String -SimpleMatch -Pattern 'authenticated_page','valid_credentials','page --' -Context 0,1
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_inventory.py::test_inventory_catalog_matches_expected_products" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_inventory.py::test_inventory_cards_show_complete_product_information" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_inventory.py::test_product_details_match_selected_product[chromium-INVENTORY-03-name-link]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest "tests\ui\test_inventory.py::test_product_details_match_selected_product[chromium-INVENTORY-04-image-link]" -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui\test_login.py tests\ui\test_inventory.py -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no
+.\venv\Scripts\python.exe -m pytest tests\ui\test_login.py tests\ui\test_inventory.py -q -p no:cacheprovider --browser chromium --tracing=off --video=off --screenshot=off --color=no -m smoke
+.\venv\Scripts\python.exe -m ruff check --no-cache conftest.py fixtures\login.py pages\login_page.py pages\inventory_page.py pages\product_details_page.py tests\ui\test_login.py tests\ui\test_inventory.py
+.\venv\Scripts\python.exe -m ruff format --check --no-cache conftest.py fixtures\login.py pages\login_page.py pages\inventory_page.py pages\product_details_page.py tests\ui\test_login.py tests\ui\test_inventory.py
+git diff --check
+```
+
+KAN-8 implementation and requested verification are complete in the working tree. No KAN-8 files were staged, committed, or pushed.
 
 ## Native SauceDemo PDF verification
 
@@ -290,8 +358,9 @@ Only known Jira IDs are mapped. Login test-case IDs and branch name `phase_01-lo
 | --- | --- | --- | --- |
 | Ignore virtual environments and generated files | `KAN-3` | Commit `29fb0ef` - `KAN-3: Ignore virtual environment and generated files` | Implemented and verified in Git history |
 | Valid and invalid login automation | `KAN-5` | Jira context supplied for this milestone; LOGIN-01/02 test evidence recorded above | Milestone contribution verified; full task acceptance criteria not checked |
-| Page objects and fixtures | `KAN-7` | Acceptance review and current verification evidence recorded above | Supplied KAN-7 criteria complete in working tree; not committed |
+| Page objects and fixtures | `KAN-7` | Acceptance review and current verification evidence recorded above | Verified, committed, and pushed in `1c2b4e3` |
 | Parameterized negative login matrix | `KAN-6` | LOGIN-02 through LOGIN-07 and marker-selection evidence recorded above | Verified, committed, and pushed in `b34ee83` |
+| Inventory and product-details validation | `KAN-8` | Four current Chromium cases and live-inspection evidence recorded above | Provided implementation and verification scope complete; not committed |
 | Remaining Phase 1 sections | Not found | No additional Jira IDs are currently known | Planned; map when real task IDs are supplied |
 
 Do not invent Jira task IDs. Update this table when a real Jira ID is known.
@@ -311,7 +380,8 @@ Do not invent Jira task IDs. Update this table when a real Jira ID is known.
 
 ### 2. Page objects and reusable fixtures
 
-- [ ] Preserve `pages/` and add `inventory_page.py`, `product_details_page.py`, `cart_page.py`, `checkout_information_page.py`, `checkout_overview_page.py`, and `checkout_complete_page.py`.
+- [x] Add and use `InventoryPage` and `ProductDetailsPage` for KAN-8.
+- [ ] Add cart and checkout page objects in their later milestones.
 - [x] Keep login selectors/interactions in `LoginPage` and login outcome assertions in tests.
 - [x] Use accessible locators and SauceDemo `data-test` attributes for the login milestone; inventory abstraction remains KAN-8.
 - [x] Keep and register the existing `fixtures/login.py` module.
@@ -334,11 +404,12 @@ Do not invent Jira task IDs. Update this table when a real Jira ID is known.
 
 ### 4. Inventory and product details
 
-- [ ] Add `tests/ui/test_inventory.py` while retaining the existing `tests/ui/` organization.
-- [ ] Verify product cards display name, description, price, image, and action button.
-- [ ] Open a product detail page and compare its data with the originating inventory item.
-- [ ] Verify back-to-products navigation.
-- [ ] Verify add/remove behavior from inventory and product details.
+- [x] Add `tests/ui/test_inventory.py` while retaining the existing `tests/ui/` organization.
+- [x] Verify the explicit expected six-product count and names.
+- [x] Verify product cards display exact name, description, price, loaded image, and action button.
+- [x] Open detail pages through a product name and product image and compare exact data/image with the selected product.
+- [x] Verify Back to Products returns to inventory.
+- [ ] Verify add/remove behavior from inventory and product details in KAN-10.
 
 ### 5. All four sorting options
 

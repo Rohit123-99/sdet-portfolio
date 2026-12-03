@@ -1,6 +1,7 @@
 import pytest
 from playwright.sync_api import Page, expect
 
+from pages.inventory_page import InventoryPage
 from pages.login_page import LoginPage
 
 
@@ -22,16 +23,14 @@ def test_login_01_valid_credentials(
 ) -> None:
     """LOGIN-01: valid credentials open the product inventory."""
     login_page = LoginPage(page)
+    inventory_page = InventoryPage(page)
 
     login_page.open(base_url)
     login_page.login(**valid_credentials)
 
-    inventory_list = page.locator("[data-test='inventory-list']")
-    inventory_items = page.locator("[data-test='inventory-item']")
-
     expect(page).to_have_url(f"{base_url}/inventory.html")
-    expect(inventory_list).to_be_visible()
-    expect(inventory_items.first).to_be_visible()
+    expect(inventory_page.inventory_list).to_be_visible()
+    expect(inventory_page.product_cards.first).to_be_visible()
 
 
 @pytest.mark.ui
@@ -82,6 +81,7 @@ def test_negative_login(
 ) -> None:
     """LOGIN-02 through LOGIN-07: invalid input keeps the user on login."""
     login_page = LoginPage(page)
+    inventory_page = InventoryPage(page)
 
     login_page.open(base_url)
     login_page.login(username, password)
@@ -92,4 +92,4 @@ def test_negative_login(
     expect(login_page.password_input).to_be_visible()
     expect(login_page.login_button).to_be_visible()
     expect(page).to_have_url(f"{base_url}/")
-    expect(page.locator("[data-test='inventory-list']")).not_to_be_visible()
+    expect(inventory_page.inventory_list).not_to_be_visible()

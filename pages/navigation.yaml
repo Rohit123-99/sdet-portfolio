@@ -1,0 +1,7 @@
+locators:
+  menu_button:
+    strategy: locator
+    selector: "#react-burger-menu-btn"
+  logout_link:
+    strategy: locator
+    selector: "[data-test='logout-sidebar-link']"

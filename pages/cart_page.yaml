@@ -1,0 +1,31 @@
+locators:
+  cart_link:
+    strategy: locator
+    selector: "[data-test='shopping-cart-link']"
+  cart_badge:
+    strategy: locator
+    selector: "[data-test='shopping-cart-badge']"
+  cart_items:
+    strategy: locator
+    selector: "[data-test='inventory-item']"
+  continue_shopping_button:
+    strategy: locator
+    selector: "[data-test='continue-shopping']"
+  checkout_button:
+    strategy: locator
+    selector: "[data-test='checkout']"
+  item_name:
+    strategy: locator
+    selector: "[data-test='inventory-item-name']"
+  item_description:
+    strategy: locator
+    selector: "[data-test='inventory-item-desc']"
+  item_price:
+    strategy: locator
+    selector: "[data-test='inventory-item-price']"
+  item_quantity:
+    strategy: locator
+    selector: "[data-test='item-quantity']"
+  remove_button:
+    strategy: locator
+    selector: "button[data-test^='remove-']"

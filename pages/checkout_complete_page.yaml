@@ -1,0 +1,13 @@
+locators:
+  heading:
+    strategy: locator
+    selector: "[data-test='complete-header']"
+  message:
+    strategy: locator
+    selector: "[data-test='complete-text']"
+  back_home_button:
+    strategy: locator
+    selector: "[data-test='back-to-products']"
+  generate_pdf_button:
+    strategy: locator
+    selector: "[data-test='generate-pdf-order']"

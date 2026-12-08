@@ -1,20 +1,19 @@
 from playwright.sync_api import Locator, Page
 
+from utils.locator_loader import LocatorLoader
+
 
 class InventoryPage:
     """Locators and navigation actions for the SauceDemo inventory."""
 
     def __init__(self, page: Page) -> None:
         self.page = page
-        self.inventory_list: Locator = page.locator("[data-test='inventory-list']")
-        self.product_cards: Locator = page.locator("[data-test='inventory-item']")
-        self.product_names: Locator = page.locator("[data-test='inventory-item-name']")
-        self.product_prices: Locator = page.locator(
-            "[data-test='inventory-item-price']"
-        )
-        self.sort_dropdown: Locator = page.locator(
-            "[data-test='product-sort-container']"
-        )
+        self._locators = LocatorLoader(__file__)
+        self.inventory_list: Locator = self._locators.get(page, "inventory_list")
+        self.product_cards: Locator = self._locators.get(page, "product_cards")
+        self.product_names: Locator = self._locators.get(page, "product_names")
+        self.product_prices: Locator = self._locators.get(page, "product_prices")
+        self.sort_dropdown: Locator = self._locators.get(page, "sort_dropdown")
 
     def product_card(self, product_name: str) -> Locator:
         return self.product_cards.filter(has_text=product_name)
@@ -23,27 +22,25 @@ class InventoryPage:
         self.page.goto(f"{base_url}/inventory.html")
 
     def product_name(self, card: Locator) -> Locator:
-        return card.locator("[data-test='inventory-item-name']")
+        return self._locators.get(card, "product_name")
 
     def product_description(self, card: Locator) -> Locator:
-        return card.locator("[data-test='inventory-item-desc']")
+        return self._locators.get(card, "product_description")
 
     def product_price(self, card: Locator) -> Locator:
-        return card.locator("[data-test='inventory-item-price']")
+        return self._locators.get(card, "product_price")
 
     def product_image(self, card: Locator) -> Locator:
-        return card.locator("img")
+        return self._locators.get(card, "product_image")
 
     def product_action_button(self, card: Locator) -> Locator:
-        return card.locator("button")
+        return self._locators.get(card, "product_action_button")
 
     def add_button(self, product_name: str) -> Locator:
-        return self.product_card(product_name).locator(
-            "button[data-test^='add-to-cart-']"
-        )
+        return self._locators.get(self.product_card(product_name), "add_button")
 
     def remove_button(self, product_name: str) -> Locator:
-        return self.product_card(product_name).locator("button[data-test^='remove-']")
+        return self._locators.get(self.product_card(product_name), "remove_button")
 
     def add_product(self, product_name: str) -> None:
         self.add_button(product_name).click()

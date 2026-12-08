@@ -1,0 +1,27 @@
+locators:
+  product:
+    strategy: locator
+    selector: "[data-test='inventory-item']"
+  name:
+    strategy: locator
+    selector: "[data-test='inventory-item-name']"
+  description:
+    strategy: locator
+    selector: "[data-test='inventory-item-desc']"
+  price:
+    strategy: locator
+    selector: "[data-test='inventory-item-price']"
+  image:
+    strategy: locator
+    selector: img
+  add_to_cart_button:
+    strategy: locator
+    selector: "[data-test='add-to-cart']"
+  remove_button:
+    strategy: locator
+    selector: "[data-test='remove']"
+  back_button:
+    strategy: role
+    role: button
+    name: Back to products
+    exact: true

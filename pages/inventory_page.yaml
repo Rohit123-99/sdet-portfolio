@@ -1,0 +1,37 @@
+locators:
+  inventory_list:
+    strategy: locator
+    selector: "[data-test='inventory-list']"
+  product_cards:
+    strategy: locator
+    selector: "[data-test='inventory-item']"
+  product_names:
+    strategy: locator
+    selector: "[data-test='inventory-item-name']"
+  product_prices:
+    strategy: locator
+    selector: "[data-test='inventory-item-price']"
+  sort_dropdown:
+    strategy: locator
+    selector: "[data-test='product-sort-container']"
+  product_name:
+    strategy: locator
+    selector: "[data-test='inventory-item-name']"
+  product_description:
+    strategy: locator
+    selector: "[data-test='inventory-item-desc']"
+  product_price:
+    strategy: locator
+    selector: "[data-test='inventory-item-price']"
+  product_image:
+    strategy: locator
+    selector: img
+  product_action_button:
+    strategy: locator
+    selector: button
+  add_button:
+    strategy: locator
+    selector: "button[data-test^='add-to-cart-']"
+  remove_button:
+    strategy: locator
+    selector: "button[data-test^='remove-']"

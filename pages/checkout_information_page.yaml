@@ -1,0 +1,19 @@
+locators:
+  first_name_input:
+    strategy: locator
+    selector: "[data-test='firstName']"
+  last_name_input:
+    strategy: locator
+    selector: "[data-test='lastName']"
+  postal_code_input:
+    strategy: locator
+    selector: "[data-test='postalCode']"
+  error_message:
+    strategy: locator
+    selector: "[data-test='error']"
+  continue_button:
+    strategy: locator
+    selector: "[data-test='continue']"
+  cancel_button:
+    strategy: locator
+    selector: "[data-test='cancel']"

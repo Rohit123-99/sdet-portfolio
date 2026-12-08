@@ -35,6 +35,7 @@ or future scope; this README does not claim they are implemented.
 - Python 3.12
 - pytest 8.3.3 and pytest-xdist 3.6.1
 - Playwright 1.48.0 and pytest-playwright 0.5.2
+- PyYAML 6.0.4 for external page-locator definitions
 - pypdf for receipt text extraction
 - allure-pytest 2.13.5; Allure Commandline is an optional external tool
 - Ruff for linting and formatting checks
@@ -92,18 +93,20 @@ for the opt-in failure demonstration and artifact lifecycle.
 ```text
 conftest.py                 root URL and fixture-plugin registration
 fixtures/                   UI login and worker/browser authentication state
-pages/                      page objects and shared navigation actions
+pages/                      Python page actions plus same-name YAML locators
 tests/ui/                   SauceDemo regression tests and explicit catalog data
 tests/ui/practice/          loopback-only browser-interaction examples
 tests/diagnostics/          opt-in intentional reporting failures
-utils/                      PDF parsing and Allure artifact attachment
+utils/                      locator loading, PDF parsing, and Allure attachment
 docs/                       setup, walkthrough, practice, plan, and known issues
 ```
 
 pytest-playwright owns browser, context, page, screenshot, video, and trace
 lifecycle. Project fixtures add business setup without implementing a second
 browser manager. Assertions stay in tests except for interaction synchronization
-inside page-object actions.
+inside page-object actions. Each page object loads its adjacent same-name YAML
+file through `utils/locator_loader.py`; YAML owns selector definitions while the
+Python class owns actions and exposes the resulting Playwright locators.
 
 ## Current verified status
 

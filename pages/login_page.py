@@ -1,18 +1,19 @@
 from playwright.sync_api import Locator, Page
 
+from utils.locator_loader import LocatorLoader
+
 
 class LoginPage:
     """Interactions and locators for the SauceDemo login flow."""
 
     def __init__(self, page: Page) -> None:
         self.page = page
-        self.username_input: Locator = page.get_by_placeholder("Username")
-        self.password_input: Locator = page.get_by_placeholder("Password")
-        self.login_button: Locator = page.get_by_role(
-            "button", name="Login", exact=True
-        )
-        self.login_form: Locator = page.locator(".login_wrapper")
-        self.error_message: Locator = page.locator("[data-test='error']")
+        self._locators = LocatorLoader(__file__)
+        self.username_input: Locator = self._locators.get(page, "username_input")
+        self.password_input: Locator = self._locators.get(page, "password_input")
+        self.login_button: Locator = self._locators.get(page, "login_button")
+        self.login_form: Locator = self._locators.get(page, "login_form")
+        self.error_message: Locator = self._locators.get(page, "error_message")
 
     def open(self, base_url: str) -> None:
         self.page.goto(base_url)

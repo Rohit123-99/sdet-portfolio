@@ -6,6 +6,7 @@ pytest-playwright==0.5.2
 pytest-xdist==3.6.1
 pytest-html==4.1.1
 pypdf==7.2.0
+PyYAML==6.0.4
 
 # API testing
 requests==2.32.3

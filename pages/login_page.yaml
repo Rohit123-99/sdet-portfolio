@@ -1,0 +1,18 @@
+locators:
+  username_input:
+    strategy: placeholder
+    text: Username
+  password_input:
+    strategy: placeholder
+    text: Password
+  login_button:
+    strategy: role
+    role: button
+    name: Login
+    exact: true
+  login_form:
+    strategy: locator
+    selector: .login_wrapper
+  error_message:
+    strategy: locator
+    selector: "[data-test='error']"

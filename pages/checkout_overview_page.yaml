@@ -1,0 +1,31 @@
+locators:
+  order_items:
+    strategy: locator
+    selector: "[data-test='inventory-item']"
+  subtotal_label:
+    strategy: locator
+    selector: "[data-test='subtotal-label']"
+  tax_label:
+    strategy: locator
+    selector: "[data-test='tax-label']"
+  total_label:
+    strategy: locator
+    selector: "[data-test='total-label']"
+  cancel_button:
+    strategy: locator
+    selector: "[data-test='cancel']"
+  finish_button:
+    strategy: locator
+    selector: "[data-test='finish']"
+  item_name:
+    strategy: locator
+    selector: "[data-test='inventory-item-name']"
+  item_description:
+    strategy: locator
+    selector: "[data-test='inventory-item-desc']"
+  item_price:
+    strategy: locator
+    selector: "[data-test='inventory-item-price']"
+  item_quantity:
+    strategy: locator
+    selector: "[data-test='item-quantity']"

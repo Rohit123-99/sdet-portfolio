@@ -79,10 +79,10 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 - **Verified:** pytest collects exactly seven Chromium login cases.
 - **Verified:** LOGIN-01 uses `LoginPage` and `valid_credentials`, opens inventory, and confirms the product list plus its first product are visible.
 - **Verified:** LOGIN-02 through LOGIN-07 cover incorrect, empty, locked, and unknown credentials; every case confirms its exact error, visible login form, login URL, and absent inventory.
-- **Implemented and verified:** `pages/login_page.py` provides typed login locators plus `open` and `login` interactions; scenario outcome assertions remain in the tests.
+- **Implemented and verified:** `pages/login_page.py` provides typed login locators plus `open` and `login` interactions, with selector definitions in adjacent `pages/login_page.yaml`; scenario outcome assertions remain in the tests.
 - **Implemented and verified:** `fixtures/login.py` provides discoverable `valid_credentials` through `pytest_plugins` in root `conftest.py`.
 - **Implemented and verified:** `base_url` now exists only in root `conftest.py`.
-- **Implemented and verified:** `InventoryPage` and `ProductDetailsPage` centralize inventory/detail locators and navigation, while `authenticated_page` provides fresh function-scoped UI login for inventory tests.
+- **Implemented and verified:** `InventoryPage` and `ProductDetailsPage` centralize inventory/detail locators and navigation, load selectors from adjacent same-name YAML files, and use `authenticated_page` for fresh function-scoped UI login.
 - **Implemented and verified:** the explicit six-product inventory catalog, complete cards, name/image detail navigation, matching details, loaded images, and Back to Products behavior pass on Chromium.
 - **Implemented and verified:** one parameterized KAN-9 test covers all four native sorting options using the shared explicit catalog and `Decimal` price ordering.
 - **Implemented and verified:** eight isolated KAN-10 cart cases cover inventory/detail add and remove actions, badge state, exact cart data, navigation persistence, and same-context reload persistence.
@@ -117,6 +117,7 @@ Phase 1 UI tests will remain under `tests/ui/`. Page objects will remain under `
 | Allure | Implemented and verified with a documented UI boundary | Full rendered overview verified; attachment references/files and direct artifact readability verified; opening attachments inside the Allure UI remains unchecked |
 | Dialog/frame/new-tab/dynamic examples | Implemented and verified on Chromium | Eight loopback-only practice cases passed |
 | Setup and learning documentation | Implemented and verified | README, setup, reporting, practice, known-issue, and learning guides reflect current code |
+| External locator configuration | Implemented and verified on Chromium | Eight page/component objects load validated selectors from adjacent same-name YAML files; 45 Chromium cases passed |
 
 ## Login milestone results - December 2, 2026
 
@@ -870,6 +871,46 @@ Playwright 1.48.0, pytest 8.3.3, pytest-playwright 0.5.2, and allure-pytest 2.13
 KAN-17 is implemented and verified, and reviewed for finalization. Phase 1 is
 not declared fully complete or fully green.
 
+## YAML locator separation - December 8, 2026
+
+This architecture refactor has no supplied Jira ID. It preserves every existing
+page-object method and exposed locator attribute while separating selector data
+from Python interactions:
+
+- each of the eight files under `pages/` has an adjacent same-name YAML file;
+- `utils/locator_loader.py` safely parses and validates the YAML when a page or
+  navigation object is constructed;
+- supported strategies preserve the existing Playwright `locator`,
+  `get_by_placeholder`, and `get_by_role` behavior;
+- relative item/card selectors are built from the same YAML definitions against
+  a parent `Locator`;
+- `PyYAML==6.0.4` is an explicit runtime dependency; and
+- tests still own business assertions while Python page classes still own
+  browser actions.
+
+Security review on December 8, 2026 found CVE-2026-142207, a medium-severity
+CPU-denial-of-service issue in PyYAML's implicit sexagesimal-integer
+construction, affecting releases through 6.0.4 with no fixed release listed at
+review time. Locator YAML is repository-controlled rather than remote input. The
+loader additionally caps files at 64 KiB and removes the implicit integer
+resolver because this schema needs only strings and booleans. It also rejects
+duplicate keys, anchors, aliases, explicit tags, unknown fields, missing fields,
+and unsupported strategies. Track a future fixed PyYAML release even though the
+vulnerable construction path is disabled here.
+
+Verification on the current code:
+
+```powershell
+.\venv\Scripts\python.exe -m pytest tests\ui --browser chromium --maxfail=1 -q
+```
+
+Result: `45 passed in 40.52s`. All eight YAML files loaded successfully, no
+inline Playwright selector construction remained in `pages/*.py`, and Ruff lint
+and format checks passed for the converted code.
+
+After security hardening, seven focused locator-loader tests passed and the full
+Chromium suite passed again: `45 passed in 38.71s`.
+
 ## Jira mapping
 
 Only known Jira IDs are mapped. Login test-case IDs and branch name `phase_01-login_test` are not treated as Jira IDs.
@@ -912,8 +953,8 @@ Do not invent Jira task IDs. Update this table when a real Jira ID is known.
 - [x] Add and use `InventoryPage` and `ProductDetailsPage` for KAN-8.
 - [x] Add and use `CartPage` for KAN-10.
 - [x] Add and use checkout information, overview, and completion page objects for KAN-11.
-- [x] Keep login selectors/interactions in `LoginPage` and login outcome assertions in tests.
-- [x] Use accessible locators and SauceDemo `data-test` attributes for the login milestone; inventory abstraction remains KAN-8.
+- [x] Keep login selector definitions in adjacent `login_page.yaml`, interactions in `LoginPage`, and login outcome assertions in tests.
+- [x] Load accessible locators and SauceDemo `data-test` attributes through the shared YAML loader; inventory abstraction remains KAN-8.
 - [x] Keep and register the existing `fixtures/login.py` module.
 - [x] Use pytest-playwright's built-in `page` fixture directly for login tests; use `context` later only when required.
 - [x] Do not create a custom browser/driver fixture for login tests.

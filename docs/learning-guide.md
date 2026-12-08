@@ -12,8 +12,12 @@ Start at `tests/ui/test_login.py::test_login_01_valid_credentials`.
 2. Root `conftest.py` supplies `base_url` and loads the fixture plugins.
 3. `fixtures/login.py` supplies the session-scoped `valid_credentials` mapping.
 4. The test constructs `LoginPage(page)` and calls `open` and `login`.
-5. `LoginPage` owns selectors and interactions; the test owns URL, inventory,
-   and visibility outcomes through Playwright's retrying `expect` assertions.
+5. `LoginPage` creates `LocatorLoader(__file__)`, which loads the adjacent
+   `pages/login_page.yaml` file as soon as the page object is constructed.
+6. YAML owns selector definitions, while `LoginPage` owns interactions and
+   exposes the resulting Playwright locators.
+7. The test owns URL, inventory, and visibility outcomes through Playwright's
+   retrying `expect` assertions.
 
 Why this split matters: selectors can change without rewriting every scenario,
 while business expectations remain readable in the test that defines them.
@@ -156,6 +160,7 @@ failure, then delete the generated ignored directories.
 | Concept | Where it appears |
 | --- | --- |
 | Type hints and aliases | page objects and fixture callback types |
+| YAML parsing and validation | adjacent page locator files and `LocatorLoader` |
 | Immutable dataclasses | catalog and checkout customer data |
 | `Decimal` and rounding | sorting and checkout totals |
 | `Path`, regex, and file bytes | PDF download and validation |
@@ -184,9 +189,10 @@ failure, then delete the generated ignored directories.
 
 ### Why use page objects if tests still access exposed locators?
 
-Page objects centralize selector ownership and actions. Exposed domain locators
-let tests keep business assertions explicit instead of hiding every expectation
-inside a large workflow method.
+The page-object layer centralizes ownership without mixing responsibilities:
+same-name YAML files store selector definitions, Python page classes store
+actions, and exposed domain locators let tests keep business assertions explicit
+instead of hiding every expectation inside a large workflow method.
 
 ### Why is storage state not used for login tests?
 

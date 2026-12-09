@@ -34,6 +34,13 @@ class _UniqueKeySafeLoader(yaml.SafeLoader):
         mapping: dict[Any, Any] = {}
         for key_node, value_node in node.value:
             key = self.construct_object(key_node, deep=deep)
+            if not isinstance(key, str):
+                raise ConstructorError(
+                    "while constructing a mapping",
+                    node.start_mark,
+                    f"mapping keys must be strings, found {type(key).__name__}",
+                    key_node.start_mark,
+                )
             if key in mapping:
                 raise ConstructorError(
                     "while constructing a mapping",
@@ -197,11 +204,8 @@ class LocatorLoader:
                 f"Locator {name!r} in {self.path} must use a boolean 'exact' value"
             )
 
-        accessible_name = definition.get("name")
-        if accessible_name is not None and not isinstance(accessible_name, str):
-            raise LocatorConfigurationError(
-                f"Locator {name!r} in {self.path} must use a string 'name' value"
-            )
+        if "name" in definition:
+            self._required_string(definition, "name", name)
 
     def _required_string(
         self,

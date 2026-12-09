@@ -49,6 +49,49 @@ locators:
         LocatorLoader(str(page_file))
 
 
+def test_rejects_complex_mapping_keys_with_configuration_error(
+    tmp_path: Path,
+) -> None:
+    page_file = write_locator_file(
+        tmp_path,
+        """
+locators:
+  ? [complex, key]
+  :
+    strategy: locator
+    selector: button
+""",
+    )
+
+    with pytest.raises(
+        LocatorConfigurationError,
+        match="mapping keys must be strings, found list",
+    ):
+        LocatorLoader(str(page_file))
+
+
+def test_rejects_mixed_type_unknown_keys_with_configuration_error(
+    tmp_path: Path,
+) -> None:
+    page_file = write_locator_file(
+        tmp_path,
+        """
+locators:
+  submit_button:
+    strategy: locator
+    selector: button
+    script: ignored
+    true: ignored
+""",
+    )
+
+    with pytest.raises(
+        LocatorConfigurationError,
+        match="mapping keys must be strings, found bool",
+    ):
+        LocatorLoader(str(page_file))
+
+
 def test_rejects_unknown_locator_fields(tmp_path: Path) -> None:
     page_file = write_locator_file(
         tmp_path,
@@ -63,6 +106,45 @@ locators:
 
     with pytest.raises(LocatorConfigurationError, match="unknown fields"):
         LocatorLoader(str(page_file))
+
+
+def test_rejects_explicit_null_role_name(tmp_path: Path) -> None:
+    page_file = write_locator_file(
+        tmp_path,
+        """
+locators:
+  submit_button:
+    strategy: role
+    role: button
+    name: null
+""",
+    )
+
+    with pytest.raises(
+        LocatorConfigurationError,
+        match="requires string 'name'",
+    ):
+        LocatorLoader(str(page_file))
+
+
+def test_allows_omitted_role_name(tmp_path: Path) -> None:
+    page_file = write_locator_file(
+        tmp_path,
+        """
+locators:
+  any_button:
+    strategy: role
+    role: button
+""",
+    )
+    root = Mock()
+    expected_locator = object()
+    root.get_by_role.return_value = expected_locator
+
+    locator = LocatorLoader(str(page_file)).get(root, "any_button")
+
+    assert locator is expected_locator
+    root.get_by_role.assert_called_once_with("button", name=None, exact=False)
 
 
 def test_sexagesimal_value_is_not_constructed_as_an_integer(tmp_path: Path) -> None:
